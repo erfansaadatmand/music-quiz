@@ -1,8 +1,7 @@
 /* ذخیره‌ی آفلاین. هر بار که index.html یا questions.js را عوض کردید این عدد را یکی بالا ببرید. */
-const CACHE_VERSION = 18;
+const CACHE_VERSION = 20;
 const CACHE = 'music-quiz-v' + CACHE_VERSION;
-const FILES = ['./', 'index.html', 'questions.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
-  'fonts/Vazirmatn-Regular.woff2', 'fonts/Vazirmatn-Medium.woff2', 'fonts/Vazirmatn-Bold.woff2', 'fonts/notation.woff2'];
+const FILES = ['./', 'index.html', 'questions.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 /* فایل‌ها یکی‌یکی ذخیره می‌شوند و بعد از هر کدام به صفحه خبر داده می‌شود تا نوار دانلود جلو برود. */
 self.addEventListener('install', (e) => {
