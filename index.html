@@ -489,7 +489,7 @@ function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floo
 /* ── ذخیره‌سازی ── */
 var KEY='music-quiz-demo-v1', mem=null;
 function load(){ try{ var t=localStorage.getItem(KEY); if(t) return JSON.parse(t); }catch(e){} return mem; }
-function save(){ mem=S; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ mem=S; if(window.MQ_WIPING) return; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 var S = load() || {};
 S.ans = S.ans || {}; S.star = S.star || {}; S.hist = S.hist || []; S.neg = !!S.neg; S.exam = S.exam || null;
 if(S.exam && !S.exam.ids.every(function(id){return QBY[id];})) S.exam=null;
@@ -1154,7 +1154,9 @@ function settingsView(){
      '<div id="amsg" class="note" aria-live="polite"></div>'+
      '<button class="btn wide" data-act="tour-open">دیدن دوباره‌ی راهنمای آغازین</button>'+
      '<button class="btn wide" data-act="replay-intro">نمایش دوباره‌ی معرفی آغازین</button>'+
-     '<button class="btn danger wide" data-act="reset">پاک کردن همه‌ی پیشرفت</button>';
+     '<button class="btn danger wide" data-act="reset">پاک کردن همه‌ی پیشرفت</button>'+
+     '<button class="btn wide" data-act="wipe" style="color:var(--bad)">شروع از صفر (پاک کردن کامل اپ از این گوشی)</button>'+
+     '<p class="note">«شروع از صفر» پیشرفت، نشان‌ها، تنظیمات و نسخه‌ی آفلاین را پاک می‌کند و اپ مثل بار اول باز می‌شود: دانلود، راهنما و همه‌چیز از نو.</p>';
   return h;
 }
 
@@ -1162,6 +1164,20 @@ function settingsView(){
 var dlgYes=null;
 function ask(msg, yesLabel, fn){ $('dlgMsg').textContent=msg; $('dlgYes').textContent=yesLabel; dlgYes=fn; $('dlg').hidden=false; $('dlgYes').focus(); syncGuard(); }
 function closeDlg(){ $('dlg').hidden=true; dlgYes=null; syncGuard(); }
+
+/* ── شروع از صفر: هر چه این اپ روی گوشی نگه داشته پاک می‌شود و صفحه از نو باز می‌شود.
+   با افزودن ?reset=1 به آخر آدرس هم همین کار انجام می‌شود (برای وقتی که از تنظیمات مرورگر نمی‌شود پاک کرد). ── */
+function mqWipe(){
+  window.MQ_WIPING=true;
+  var jobs=[];
+  try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('music-quiz-')===0) localStorage.removeItem(k); }); }catch(e){}
+  try{ Object.keys(sessionStorage).forEach(function(k){ if(k.indexOf('mq-')===0) sessionStorage.removeItem(k); }); }catch(e){}
+  try{ if(window.caches) jobs.push(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k.indexOf('music-quiz-v')===0; }).map(function(k){ return caches.delete(k); })); })); }catch(e){}
+  try{ if(navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistration().then(function(r){ return r ? r.unregister() : null; })); }catch(e){}
+  var done=function(){ location.replace(location.pathname); };
+  Promise.all(jobs).then(done, done); setTimeout(done, 4000);
+}
+if(/[?&]reset=1(&|$)/.test(location.search)) mqWipe();
 
 /* ── راهنمای آغازین: نشان دادن بخش‌های اصلی روی خود صفحه‌ی خانه ── */
 var TOUR_I=0, TOUR=[], TOUR_KEY='', TOUR_HOME=true;
@@ -1325,6 +1341,7 @@ document.addEventListener('click', function(ev){
       break;
     case 'reset': ask('همه‌ی جواب‌ها، درصدها و سابقه‌ی آزمون‌ها پاک می‌شود.','پاک کردن',function(){ S={ans:{},star:{},hist:[],neg:S.neg,exam:null,warned:S.warned,iosHint:S.iosHint,andHint:S.andHint}; save(); closeDlg(); go('home'); }); break;
     case 'reload': location.reload(); break;
+    case 'wipe': ask('همه‌چیز از این گوشی پاک می‌شود: پیشرفت، نشان‌ها، تنظیمات و نسخه‌ی آفلاین. اپ مثل بار اول باز می‌شود.','پاک کردن کامل',function(){ closeDlg(); mqWipe(); }); break;
     case 'skip-wait': if(window.MQ_skipWait) window.MQ_skipWait(); break;
     case 'replay-intro': try{ sessionStorage.removeItem('mq-intro-s'); }catch(e){} location.reload(); break;
     case 'force-update': $('forceBtn').textContent='در حال به‌روزرسانی…'; forceUpdate(); break;
@@ -1377,7 +1394,7 @@ try{
     if(gone) return; gone=true; clearTimeout(timer);
     sp.classList.add('hide'); document.body.classList.add('ready'); if(!first) document.body.classList.add('quick');
     setTimeout(function(){ document.body.classList.remove('ready'); document.body.classList.remove('quick'); }, first?2600:900);
-    try{ localStorage.setItem('music-quiz-intro-v1','1'); sessionStorage.setItem('mq-intro-s','1'); }catch(e){}
+    if(!window.MQ_WIPING){ try{ localStorage.setItem('music-quiz-intro-v1','1'); sessionStorage.setItem('mq-intro-s','1'); }catch(e){} }
     if(waitCache){
       if(cacheDone) toast('اپ برای استفاده‌ی آفلاین آماده است', 4000);
       else { /* کاربر منتظر نماند: دانلود در پس‌زمینه ادامه دارد و پایین صفحه نشان داده می‌شود */
