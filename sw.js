@@ -1,5 +1,5 @@
 /* ذخیره‌ی آفلاین. هر بار که index.html یا questions.js را عوض کردید این عدد را یکی بالا ببرید. */
-const CACHE_VERSION = 34;
+const CACHE_VERSION = 42;
 const CACHE = 'music-quiz-v' + CACHE_VERSION;
 const FILES = ['./', 'index.html', 'questions.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
@@ -13,13 +13,20 @@ self.addEventListener('install', (e) => {
       pages.forEach((p) => p.postMessage({ type: 'cache-progress', done, total: FILES.length }));
     };
     await tell();
-    await Promise.all(FILES.map(async (f) => {
-      const res = await fetch(f, { cache: 'reload' });
-      if (!res.ok) throw new Error('could not fetch ' + f);
-      await cache.put(f, res);
-      done++;
-      await tell();
-    }));
+    try {
+      await Promise.all(FILES.map(async (f) => {
+        const res = await fetch(f, { cache: 'reload' });
+        if (!res.ok) throw new Error('could not fetch ' + f);
+        await cache.put(f, res);
+        done++;
+        await tell();
+      }));
+    } catch (err) {
+      /* دانلود کامل نشد: به صفحه خبر بده تا «تلاش دوباره» را نشان دهد */
+      const pages = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
+      pages.forEach((p) => p.postMessage({ type: 'cache-error' }));
+      throw err;
+    }
     await self.skipWaiting();
   })());
 });

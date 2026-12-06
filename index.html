@@ -142,8 +142,11 @@ h1,h2{text-wrap:balance}
 .back.hide .stage{transform:scale(1.04);opacity:0;transition:transform .35s ease,opacity .3s ease}
 .splash.err .wait{animation:none;opacity:1}
 .splash.err .track,.splash.err small{display:none}
-.splash .rl{display:none;margin-top:4px;padding:9px 20px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);font-weight:500}
-.splash.err .rl{display:block}
+.splash .rl{display:none;align-items:center;gap:8px;margin-top:4px;padding:9px 18px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);font-weight:500}
+.splash .rl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.splash.err .rl,.splash.retry .rl,.splash.slow .rl{display:inline-flex}
+.splash.retry .wait{animation:none;opacity:1}
+.splash.retry .track{display:none}
 .splash .skipw{border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:6px 10px}
 .splash .skipw[hidden]{display:none}
 .splash.dl .wait{animation-delay:3.7s}
@@ -197,8 +200,8 @@ h1,h2{text-wrap:balance}
       <p id="splashMsg">در حال بارگذاری<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span> <span id="splashPct" class="num"></span></p>
       <div class="track" id="splashTrack" aria-hidden="true"><i></i></div>
       <small>اتصال کند است، چند ثانیه صبر کنید</small>
+      <button class="rl" data-act="reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg><span>تلاش دوباره</span></button>
       <button class="skipw" id="skipWait" data-act="skip-wait" hidden>ورود بدون انتظار</button>
-      <button class="rl" data-act="reload">تلاش دوباره</button>
     </div>
   </div>
   <span class="spver num" id="splashVer"></span>
@@ -206,7 +209,7 @@ h1,h2{text-wrap:balance}
 <script>
 /* بار اول یا بازگشت؟ قبل از اولین نمایش تصمیم گرفته می‌شود. */
 /* هر بار که اپ از نو باز می‌شود معرفی کامل پخش می‌شود؛ فقط تازه‌سازی در همان نشست (مثلاً بعد از به‌روزرسانی) کوتاه است. */
-window.MQ_VER='۱٫۲';
+window.MQ_VER='۱٫۳';
 (function(){ var seen=false; try{ seen=!!sessionStorage.getItem('mq-intro-s'); }catch(e){} document.getElementById('splash').className='splash '+(seen?'back':'first'); document.getElementById('splashVer').textContent='نسخه‌ی '+MQ_VER; })();
 /* زمانِ دیده شدن صفحه‌ی ورود؛ مدت نمایش از همین لحظه حساب می‌شود، نه از شروع بارگذاری */
 window.MQ_T0=(window.performance&&performance.now)?performance.now():0;
@@ -223,10 +226,11 @@ window.MQ_SW={done:0,total:0,first:false,on:false};
       var tr0=document.getElementById('splashTrack'); tr0.className='track det'; tr0.firstChild.style.width='0%';
     }
     navigator.serviceWorker.addEventListener('message', function(e){
-      var d=e.data||{}; if(d.type!=='cache-progress') return;
+      var d=e.data||{}; if(d.type==='cache-error'){ MQ_SW.failed=true; if(window.MQ_onCacheFail) window.MQ_onCacheFail(); return; }
+      if(d.type!=='cache-progress') return;
       MQ_SW.done=d.done; MQ_SW.total=d.total;
       var pct=d.total?Math.round(d.done/d.total*100):0, tr=document.getElementById('splashTrack'), pc=document.getElementById('splashPct');
-      if(MQ_SW.first && tr){ tr.className='track det'; tr.firstChild.style.width=pct+'%'; pc.textContent=pct.toLocaleString('fa-IR')+'٪'; }
+      if(MQ_SW.first && tr){ tr.className='track det'; tr.firstChild.style.width=pct+'%'; if(pc) pc.textContent=pct.toLocaleString('fa-IR')+'٪'; }
       if(window.MQ_onProgress) window.MQ_onProgress(pct);
     });
     var had=!!navigator.serviceWorker.controller;
@@ -235,7 +239,8 @@ window.MQ_SW={done:0,total:0,first:false,on:false};
       MQ_SW.reg=reg;
       /* وقتی کاربر بعد از مدتی به اپِ باز برمی‌گردد، دوباره دنبال نسخه‌ی جدید بگرد */
       document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ try{ reg.update(); }catch(e){} } });
-    }).catch(function(){});
+    }).catch(function(){ MQ_SW.failed=true; if(window.MQ_onCacheFail) window.MQ_onCacheFail(); });
+    window.addEventListener('offline', function(){ if(MQ_SW.first && !MQ_SW.ready){ MQ_SW.failed=true; if(window.MQ_onCacheFail) window.MQ_onCacheFail(); } });
   }catch(e){}
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); window.MQ_install=e; if(window.MQ_onInstallable) window.MQ_onInstallable(); });
   window.addEventListener('appinstalled', function(){ window.MQ_install=null; if(window.MQ_onInstallable) window.MQ_onInstallable(); });
@@ -356,6 +361,8 @@ window.MQ_SW={done:0,total:0,first:false,on:false};
 .timer{font-weight:700;font-size:16px;color:var(--ink);direction:ltr}
 .timer.low{color:var(--bad)}
 .qtext{font-size:17px;font-weight:500;line-height:1.8}
+.qfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.qcode{font-size:12.5px;color:var(--muted);white-space:nowrap}
 .play{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;border:1px dashed var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:500;width:100%}
 .play svg{width:18px;height:18px}
 .opts{display:flex;flex-direction:column;gap:8px}
@@ -391,6 +398,23 @@ window.MQ_SW={done:0,total:0,first:false,on:false};
 .sw input{width:22px;height:22px;accent-color:var(--accent)}
 .dlg{position:fixed;inset:0;background:rgba(10,14,28,.55);display:grid;place-items:center;padding:20px;z-index:5}
 .dlg[hidden]{display:none}
+/* راهنمای آغازین: روی خود صفحه‌ی خانه، هر بار یک بخش روشن می‌ماند و بقیه تیره می‌شود */
+.tour{position:fixed;inset:0;z-index:8;touch-action:none}
+.tour[hidden]{display:none}
+.tour .thole{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(8,12,26,.66),0 0 0 2px var(--accent);transition:left .35s cubic-bezier(.16,1,.3,1),top .35s cubic-bezier(.16,1,.3,1),width .35s cubic-bezier(.16,1,.3,1),height .35s cubic-bezier(.16,1,.3,1),border-radius .35s ease;pointer-events:none}
+.tour .thole.none{left:50%!important;top:42%!important;width:0!important;height:0!important;box-shadow:0 0 0 200vmax rgba(8,12,26,.66)}
+.tour .tcard{position:fixed;left:16px;right:16px;margin:0 auto;max-width:360px;background:var(--surface);color:var(--ink);border-radius:16px;padding:16px 16px 12px;box-shadow:0 12px 34px rgba(0,0,0,.28);animation:tour-in .35s cubic-bezier(.16,1,.3,1) both}
+@keyframes tour-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tour .tcard::before{content:"";position:absolute;left:var(--ax,50%);width:14px;height:14px;margin-left:-7px;background:var(--surface);transform:rotate(45deg);border-radius:3px}
+.tour .tcard.below::before{top:-6px}
+.tour .tcard.above::before{bottom:-6px}
+.tour .tcard.mid::before{display:none}
+.tour h2{margin:0 0 4px;font-size:17px;font-weight:700;line-height:1.7}
+.tour p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.95}
+.tour .tfoot{display:flex;align-items:center;gap:8px;margin-top:12px}
+.tour .tcount{flex:1;font-size:12.5px;color:var(--muted)}
+.tour .tskip{border:0;background:none;color:var(--muted);font-size:13.5px;padding:8px 6px;min-height:40px}
+@media (prefers-reduced-motion:reduce){.tour .tcard{animation:none}.tour .thole{transition:none}}
 .dlg .box{background:var(--surface);border-radius:16px;padding:18px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:14px}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--bg);padding:1px 6px;border-radius:6px;direction:ltr;display:inline-block}
 </style>
@@ -434,6 +458,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background
     <button class="btn primary wide" data-act="force-update" id="forceBtn">به‌روزرسانی</button>
   </div>
 </div>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-label="راهنمای آغازین"></div>
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgMsg">
   <div class="box">
     <p id="dlgMsg"></p>
@@ -455,7 +480,7 @@ var EXAM = BANK.exam || {minutes:60, blocks:[{title:'', total:40, parts:EXAM_CAT
 var EXAM_MIN = EXAM.minutes || 60, EXAM_TOTAL = EXAM.blocks.reduce(function(a,b){return a+b.total;},0);
 var KEYS = ['۱','۲','۳','۴','۵','۶'];
 /* شماره‌ی ساخت اپ. با هر انتشار یکی بالا ببرید؛ version.json روی هاست می‌گوید کمترین شماره‌ی مجاز چند است. */
-var APP_BUILD = 3, APP_VERSION = window.MQ_VER || '۱٫۲';
+var APP_BUILD = 4, APP_VERSION = window.MQ_VER || '۱٫۳';
 var $ = function(id){ return document.getElementById(id); };
 function fa(n,d){ return Number(n).toLocaleString('fa-IR',{maximumFractionDigits:d||0}); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -495,6 +520,10 @@ function pathInfo(cat){
 function toneOf(p){ return p==null?'none':p>=70?'good':p>=50?'warn':'bad'; }
 function record(id, correct, pick){ var a=S.ans[id]||{n:0}; a.n++; a.c=!!correct; if(pick!=null) a.p=pick; S.ans[id]=a; }
 var MARK_SVG='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>';
+/* کد سوال: نام بخش و شماره‌ی سوال در همان بخش (از id گرفته می‌شود و با جابه‌جایی سوال‌ها عوض نمی‌شود) */
+function qNum(q){ var m=/(\d+)\s*$/.exec(q.id); return m?parseInt(m[1],10):0; }
+function qCode(q){ return esc(SBY[q.cat].title)+' '+fa(qNum(q)); }
+function qCodeLine(q){ return '<span class="qcode num" title="با این کد می‌شود سوال را گزارش کرد">کد سوال: '+qCode(q)+'</span>'; }
 function starBtn(id){ var on=!!S.star[id]; return '<button class="bm'+(on?' on':'')+'" data-act="star" data-id="'+id+'" aria-pressed="'+on+'" aria-label="'+(on?'برداشتن نشان':'نشان‌گذاری این سوال')+'" title="'+(on?'نشان‌شده':'نشان‌گذاری')+'">'+MARK_SVG+'</button>'; }
 function seenCount(id){ return (S.ans[id]||{}).n||0; }
 function pickLeastSeen(cat,n){
@@ -684,7 +713,8 @@ function optInner(o){
 }
 function optText(q,i){
   var o=q.options[i]; if(typeof o==='string') return esc(o);
-  return 'گزینه‌ی '+KEYS[i]+(o.text?' ('+esc(o.text)+')':'')+(o.notation?' <span class="inl">'+staff(o.notation,0.7)+'</span>':'');
+  /* شماره‌ی گزینه نوشته نمی‌شود، چون جای گزینه‌ها هر بار عوض می‌شود */
+  return (o.text?esc(o.text):'')+(o.notation?' <span class="inl">'+staff(o.notation,0.7)+'</span>':'')+(o.image?' <img class="qimg" style="display:inline-block;max-height:44px;vertical-align:middle" src="'+esc(o.image)+'" alt="'+esc(o.alt||'تصویر گزینه')+'">':'');
 }
 
 /* ── صدا ── */
@@ -754,6 +784,7 @@ function render(){
   placeInd();
   if(V.name==='exam') startTick();
   syncGuard();
+  if($('tour').hidden) tipCheck();
 }
 
 function platform(){
@@ -792,9 +823,14 @@ function homeView(){
   var h='';
   if(S.exam) h+='<div class="banner"><p>یک آزمون نیمه‌تمام دارید: '+esc(S.exam.title)+'</p><button class="btn small" data-act="resume">ادامه</button><button class="btn small" data-act="discard">لغو آزمون</button></div>';
   var pf=platform();
+  /* دانلود آفلاین کامل نشده (کاربر منتظر نماند یا اینترنت قطع شد): همین‌جا می‌شود دوباره دانلود کرد */
+  if(window.MQ_SW && MQ_SW.on && MQ_SW.first && !MQ_SW.ready && document.getElementById('splash').classList.contains('hide'))
+    h+='<div class="banner"><p><b>'+(MQ_SW.failed?'دانلود آفلاین کامل نشد.':'دانلود آفلاین هنوز کامل نشده است.')+'</b> تا کامل نشود، اپ بدون اینترنت باز نمی‌شود.</p><button class="btn small" data-act="reload" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg>دانلود دوباره</button></div>';
   if(S.needUpdate) h+='<div class="banner" style="background:var(--accent-soft);color:var(--accent)"><p><b>نسخه‌ی جدید آماده است.</b> برای دریافت تغییرها و سوال‌های تازه، اپ را به‌روز کنید.</p><button class="btn small primary" data-act="do-update">به‌روزرسانی</button></div>';
   if(pf.ios && !pf.installed && !S.iosHint) h+='<div class="banner" style="background:var(--accent-soft);color:var(--accent)"><p><b>نصب روی آیفون:</b> در Safari دکمه‌ی Share (مربع با فلش رو به بالا) را بزنید و «Add to Home Screen» را انتخاب کنید. بدون نصب، آیفون ممکن است بعد از چند روز پیشرفت شما را پاک کند.</p><button class="btn small" data-act="ios-ok">متوجه شدم</button></div>';
   if(pf.android && !pf.installed && window.MQ_install && !S.andHint) h+='<div class="banner" style="background:var(--accent-soft);color:var(--accent)"><p><b>نصب روی گوشی:</b> اپ را به صفحه‌ی اصلی اضافه کنید تا مثل یک اپ معمولی و بدون اینترنت باز شود.</p><button class="btn small primary" data-act="install">نصب</button><button class="btn small" data-act="and-ok">بعداً</button></div>';
+  /* مرورگرهایی که دکمه‌ی نصب مستقیم نمی‌دهند (یا هنوز آماده‌اش نکرده‌اند): راهنمای دستی */
+  else if(pf.android && !pf.installed && !S.andHint) h+='<div class="banner" style="background:var(--accent-soft);color:var(--accent)"><p><b>نصب روی گوشی:</b> از منوی سه‌نقطه‌ی مرورگر «Add to Home screen» یا «Install app» را بزنید (در گوشی فارسی: «افزودن به صفحه اصلی»).</p><button class="btn small" data-act="and-ok">فهمیدم</button></div>';
   if(!S.warned) h+='<div class="banner"><p><b>پیشرفت شما فقط روی همین گوشی ذخیره می‌شود.</b> اگر اپ را حذف کنید یا داده‌های مرورگر را پاک کنید، نمره‌ها و سابقه‌ی شما از بین می‌رود.</p><button class="btn small" data-act="warn-ok">متوجه شدم</button></div>';
   h+='<div class="head"><h2>بخش‌ها</h2><span class="chip">سوال‌های نمونه</span></div>';
   var groups=[]; SECS.forEach(function(x){ var g=groups[groups.length-1]; if(!g || g.name!==(x.group||'')) groups.push(g={name:x.group||'', items:[]}); g.items.push(x); });
@@ -859,19 +895,31 @@ function startPractice(cat, mode){
   P={cat:cat, from:from, mode:mode, title:title, ids:ids, i:0, done:{}, ok:0, missed:[], stage:pi?pi.stage:0, stages:pi?pi.stages:0};
   go('practice');
 }
-function optsHtml(q, pick, reveal){
-  return '<div class="opts">'+q.options.map(function(o,i){
-    var c='opt';
+/* ترتیب نمایش گزینه‌ها: هر بار که سوال پرسیده می‌شود جای گزینه‌ها عوض می‌شود تا کاربر «جای» جواب را حفظ نکند.
+   گزینه‌هایی مثل «همه‌ی موارد» و «هیچ‌کدام» سر جای خود می‌مانند؛ با fixed:true در بانک می‌شود ترتیب یک سوال را ثابت نگه داشت. */
+function optOrder(q){
+  var n=q.options.length, ord=[], i;
+  for(i=0;i<n;i++) ord.push(i);
+  if(q.fixed) return ord;
+  var free=ord.filter(function(k){ var o=q.options[k], t=typeof o==='string'?o:(o.text||''); return !/^(همه|هیچ|هر دو|هر سه)|گزینه|موارد/.test(t); });
+  var mix=shuffle(free.slice()), j=0;
+  return ord.map(function(k){ return free.indexOf(k)<0 ? k : mix[j++]; });
+}
+function optsHtml(q, pick, reveal, ord){
+  ord=ord||q.options.map(function(o,k){return k;});
+  return '<div class="opts">'+ord.map(function(i,pos){
+    var o=q.options[i], c='opt';
     if(reveal){ if(i===q.answer) c+=' right'; else if(i===pick) c+=' wrong'; }
     else if(i===pick) c+=' sel';
-    return '<button class="'+c+'" data-act="opt" data-i="'+i+'"'+(reveal?' disabled':'')+'><span class="k">'+KEYS[i]+'</span>'+optInner(o)+'</button>';
+    return '<button class="'+c+'" data-act="opt" data-i="'+i+'"'+(reveal?' disabled':'')+'><span class="k">'+KEYS[pos]+'</span>'+optInner(o)+'</button>';
   }).join('')+'</div>';
 }
 function practiceView(){
   var q=QBY[P.ids[P.i]], pick=P.done[P.i], done=pick!=null, last=P.i===P.ids.length-1;
   var h='<div class="qcard"><div class="qmeta num"><span>'+(P.stage?'مرحله‌ی '+fa(P.stage)+' از '+fa(P.stages)+' · ':'')+'سوال '+fa(P.i+1)+' از '+fa(P.ids.length)+'</span>'+(q.topic?'<span class="chip">'+esc(q.topic)+'</span>':'')+'<span class="sp"></span>'+starBtn(q.id)+'</div>';
   if(q.audio) h+=playBtn(q.id);
-  h+=qBody(q)+optsHtml(q, done?pick:null, done);
+  P.ord=P.ord||{}; if(!P.ord[P.i]) P.ord[P.i]=optOrder(q);
+  h+=qBody(q)+optsHtml(q, done?pick:null, done, P.ord[P.i]);
   if(done){
     var ok=pick===q.answer;
     h+='<div class="explain"><b class="'+(ok?'ok':'no')+'">'+(ok?'درست.':'نادرست.')+'</b> '+(ok?'':'جواب درست: '+optText(q,q.answer)+'. ')+esc(q.explain||'')+(ok?'':' <span class="note">این سوال به «مرور غلط‌ها» رفت.</span>')+'</div>';
@@ -880,7 +928,7 @@ function practiceView(){
     h+='<div class="btns">'+(P.i>0?'<button class="btn" data-act="pprev">سوال قبل</button>':'')+
        (done?'<button class="btn primary" data-act="next">'+(P.mode==='one'?'بازگشت به فهرست':last?(P.stage?'پایان مرحله':'پایان'):'سوال بعد')+'</button>':'')+'</div>';
   }
-  h+='<div class="note num">درست تا اینجا: '+fa(P.ok)+'</div></div><div id="amsg" class="note" aria-live="polite"></div>';
+  h+='<div class="note num qfoot"><span>درست تا اینجا: '+fa(P.ok)+'</span>'+qCodeLine(q)+'</div></div><div id="amsg" class="note" aria-live="polite"></div>';
   return h;
 }
 function practiceDone(){
@@ -909,13 +957,13 @@ function qDetail(q, label){
   return '<details class="rev"'+(V.open===q.id?' open':'')+'><summary><span class="m '+st+'" role="img" aria-label="'+(st==='ok'?'درست':st==='no'?'غلط':'بی‌جواب')+'">'+MARK_ST[st]+'</span><span class="num" style="flex:1">'+label+esc(q.q)+'</span>'+(S.star[q.id]?'<span class="bm on" style="width:22px;height:22px" role="img" aria-label="نشان‌شده">'+MARK_SVG+'</span>':'')+'</summary><div class="in">'+
     (q.audio?playBtn(q.id):'')+
     qExtra(q,1)+
-    (V.shown===q.id
+    (V.shown===q.id || (st==='ok' && !S.star[q.id])   /* بلدها چیزی برای لو رفتن ندارند؛ غلط‌ها و نشان‌شده‌ها تا درخواست کاربر پنهان می‌مانند */
       ? '<div>جواب درست: <b>'+optText(q,q.answer)+'</b></div>'+
         (a && a.p!=null && !a.c ? '<div>آخرین جواب شما: '+optText(q,a.p)+'</div>' : '')+
         (q.explain?'<div class="note">'+esc(q.explain)+'</div>':'')+
         '<div class="btns"><button class="btn small primary" data-act="try-q" data-id="'+q.id+'">امتحان دوباره</button></div>'
       : '<div class="btns"><button class="btn small primary" data-act="try-q" data-id="'+q.id+'">خودم جواب بدهم</button><button class="btn small" data-act="show-ans" data-id="'+q.id+'">دیدن جواب</button></div>')+
-    '<div style="display:flex;align-items:center;gap:4px;margin-inline-start:-8px">'+starBtn(q.id)+'<span class="note">'+(S.star[q.id]?'نشان‌شده':'نشان‌گذاری')+'</span></div></div></details>';
+    '<div style="display:flex;align-items:center;gap:4px;margin-inline-start:-8px">'+starBtn(q.id)+'<span class="note" style="flex:1">'+(S.star[q.id]?'نشان‌شده':'نشان‌گذاری')+'</span>'+qCodeLine(q)+'</div></div></details>';
 }
 function browseView(){
   var cat=V.cat, f=V.filter||'all', all=catQs(cat), n=0;
@@ -929,7 +977,7 @@ function browseView(){
     if(!a && !S.star[q.id]) return '';
     if((f==='ok'&&st!=='ok')||(f==='bad'&&st!=='no')||(f==='star'&&!S.star[q.id])) return '';
     n++;
-    return qDetail(q, fa(i+1)+'. ');
+    return qDetail(q, fa(qNum(q))+'. ');
   }).join('');
   if(f==='bad' && cnt.bad) h+='<button class="btn primary wide" data-act="review" data-cat="'+cat+'">تمرین همین غلط‌ها</button>';
   h+= n ? items : '<p class="note">در این دسته سوالی نیست.</p>';
@@ -945,7 +993,7 @@ function reviewView(){
     var w=stat(sec.id).wrong.length;
     if(w){ wrongTotal+=w; rows+='<button class="row" data-act="wrong-list" data-cat="'+sec.id+'"><div class="body"><div class="name">'+esc(sec.title)+'</div><div class="sub num">'+fa(w)+' سوال غلط · دیدن سوال‌ها و امتحان دوباره</div></div></button>'; }
     var qs=catQs(sec.id).filter(function(q){return S.star[q.id];});
-    if(qs.length){ nStar+=qs.length; stars+='<div class="head"><h3 class="gname" style="flex:1;margin:0 4px">'+esc(sec.title)+'</h3><button class="btn small" data-act="practice-star" data-cat="'+sec.id+'">تمرین این‌ها</button></div>'+qs.map(function(q){ return qDetail(q,''); }).join(''); }
+    if(qs.length){ nStar+=qs.length; stars+='<div class="head"><h3 class="gname" style="flex:1;margin:0 4px">'+esc(sec.title)+'</h3><button class="btn small" data-act="practice-star" data-cat="'+sec.id+'">تمرین این‌ها</button></div>'+qs.map(function(q){ return qDetail(q, fa(qNum(q))+'. '); }).join(''); }
   });
   var h='<div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="tile"><small>غلط‌ها</small><b class="num">'+fa(wrongTotal)+'</b></div><div class="tile"><small>نشان‌شده‌ها</small><b class="num">'+fa(nStar)+'</b></div></div>';
   h+='<div class="head"><h2>غلط‌ها</h2></div>';
@@ -986,9 +1034,10 @@ function examView(){
   var E=S.exam, q=QBY[E.ids[E.i]], n=E.ids.length, pick=E.pick[q.id];
   var h='<div class="qcard"><div class="qmeta num"><span>سوال '+fa(E.i+1)+' از '+fa(n)+'</span><span class="chip">'+esc(SBY[q.cat].title)+'</span><span class="sp"></span><span id="timer" class="timer num">'+clock(remain())+'</span>'+starBtn(q.id)+'</div>';
   if(q.audio) h+=playBtn(q.id);
-  h+=qBody(q)+optsHtml(q, pick==null?null:pick, false);
+  E.ord=E.ord||{}; if(!E.ord[q.id]) E.ord[q.id]=optOrder(q);
+  h+=qBody(q)+optsHtml(q, pick==null?null:pick, false, E.ord[q.id]);
   h+='<div class="btns"><button class="btn" data-act="prev"'+(E.i===0?' disabled style="opacity:.45"':'')+'>قبلی</button>'+
-     '<button class="btn primary" data-act="nextq"'+(E.i===n-1?' disabled style="opacity:.45"':'')+'>بعدی</button></div></div>';
+     '<button class="btn primary" data-act="nextq"'+(E.i===n-1?' disabled style="opacity:.45"':'')+'>بعدی</button></div><div class="note num qfoot"><span></span>'+qCodeLine(q)+'</div></div>';
   h+='<div class="grid">'+E.ids.map(function(id,i){
     return '<button class="cell num'+(E.pick[id]!=null?' done':'')+(S.star[id]?' flag':'')+(i===E.i?' cur':'')+'" data-act="jump" data-i="'+i+'" aria-label="سوال '+fa(i+1)+(E.pick[id]!=null?'، جواب داده‌شده':'')+(S.star[id]?'، نشان‌شده':'')+'">'+fa(i+1)+'</button>';
   }).join('')+'</div>';
@@ -1042,7 +1091,7 @@ function resultView(){
       '<div>جواب شما: '+(it.pick==null?'بی‌جواب':optText(q,it.pick))+'</div>'+
       '<div>جواب درست: <b>'+optText(q,q.answer)+'</b></div>'+
       (q.explain?'<div class="note">'+esc(q.explain)+'</div>':'')+
-      '<div style="display:flex;align-items:center;gap:4px;margin-inline-start:-8px">'+starBtn(q.id)+'<span class="note">'+(S.star[q.id]?'نشان‌شده':'نشان‌گذاری')+'</span></div></div></details>';
+      '<div style="display:flex;align-items:center;gap:4px;margin-inline-start:-8px">'+starBtn(q.id)+'<span class="note" style="flex:1">'+(S.star[q.id]?'نشان‌شده':'نشان‌گذاری')+'</span>'+qCodeLine(q)+'</div></div></details>';
   }).join('');
   h+='<button class="btn wide" data-act="home">صفحه‌ی اصلی</button><div id="amsg" class="note" aria-live="polite"></div>';
   return h;
@@ -1082,6 +1131,7 @@ function settingsView(){
   var pf=platform(), help='';
   help+='<details class="rev"><summary><span style="flex:1">درصد «بلد» و نوار سه‌رنگ چیست؟</span></summary><div class="in"><div class="note">درصد کنار هر بخش یعنی از کل سوال‌های آن بخش چند درصد را بلدید. سوالی بلد حساب می‌شود که آخرین جواب شما به آن درست باشد. در نوار، سبز یعنی بلد، قرمز یعنی غلط و خاکستری یعنی هنوز ندیده‌اید.</div></div></details>'+
      '<details class="rev"><summary><span style="flex:1">تمرین آزاد، آزمونک و آزمون جامع چه فرقی دارند؟</span></summary><div class="in"><div class="note">تمرین آزاد سوال‌ها را به ترتیب و مرحله‌به‌مرحله می‌آورد و بعد از هر سوال جواب و توضیح را نشان می‌دهد. آزمونک ده سوال تصادفی از یک بخش است، زمان دارد و جواب‌ها را آخر کار نشان می‌دهد. آزمون جامع چهل سوال از تئوری و تاریخ است و شبیه آزمون واقعی برگزار می‌شود.</div></div></details>'+
+     '<details class="rev"><summary><span style="flex:1">اگر سوالی اشتباه بود چطور خبر بدهم؟</span></summary><div class="in"><div class="note">زیر هر سوال یک «کد سوال» نوشته شده، مثلاً «سلفژ ۱۰». همین کد را برای ما بفرستید تا همان سوال را پیدا و اصلاح کنیم. این کد همیشه ثابت است، حتی وقتی جای گزینه‌ها یا ترتیب سوال‌ها عوض شود.</div></div></details>'+
      '<details class="rev"><summary><span style="flex:1">غلط‌ها و نشان‌شده‌ها کجا هستند؟</span></summary><div class="in"><div class="note">هر سوالی که غلط بزنید در تب «مرور» جمع می‌شود و وقتی درست جوابش بدهید از آنجا می‌رود. با آیکون نشانک بالای هر سوال می‌توانید آن را نشان کنید؛ نشان‌شده‌ها هم در تب «مرور» می‌مانند تا خودتان نشان را بردارید.</div></div></details>'+
      '<details class="rev"><summary><span style="flex:1">نمره‌ی منفی چیست؟</span></summary><div class="in"><div class="note">اگر روشن باشد، هر سه جواب غلط در آزمون نمره‌ی یک جواب درست را از بین می‌برد و سوال بی‌جواب چیزی کم نمی‌کند. روی تمرین آزاد و درصد «بلد» اثری ندارد.</div></div></details>'+
      '<details class="rev"><summary><span style="flex:1">اطلاعات من کجا ذخیره می‌شود؟</span></summary><div class="in"><div class="note">نمره‌ها و پیشرفت شما فقط روی همین گوشی است. با حذف اپ، پاک کردن داده‌های مرورگر یا عوض کردن گوشی از بین می‌رود و قابل بازگشت نیست.</div></div></details>'+
@@ -1089,9 +1139,9 @@ function settingsView(){
   if(pf.ios) help+='<details class="rev"><summary><span style="flex:1">نصب روی آیفون</span></summary><div class="in"><div class="note">در Safari دکمه‌ی Share (مربع با فلش رو به بالا) را بزنید و «Add to Home Screen» را انتخاب کنید. بعد از نصب، اپ بدون اینترنت باز می‌شود و آیفون داده‌هایش را پاک نمی‌کند.</div></div></details>'+
      '<details class="rev"><summary><span style="flex:1">صدا در آیفون پخش نمی‌شود</span></summary><div class="in"><div class="note">اگر در سوال‌های سلفژ صدایی نمی‌شنوید، کلید بی‌صدای کنار گوشی را خاموش کنید و صدای گوشی را بالا ببرید.</div></div></details>'+
      '';
-  else if(pf.android) help+='<details class="rev"><summary><span style="flex:1">نصب روی اندروید</span></summary><div class="in"><div class="note">از منوی سه‌نقطه‌ی Chrome گزینه‌ی «افزودن به صفحه‌ی اصلی» یا «نصب برنامه» را بزنید. بعد از نصب، اپ بدون اینترنت باز می‌شود.</div></div></details>'+
+  else if(pf.android) help+='<details class="rev"><summary><span style="flex:1">نصب روی اندروید</span></summary><div class="in"><div class="note">از منوی سه‌نقطه‌ی Chrome گزینه‌ی «Add to Home screen» یا «Install app» را بزنید. اگر زبان گوشی فارسی است، همین گزینه «افزودن به صفحه اصلی» یا «نصب برنامه» نوشته شده است. بعد از نصب، اپ بدون اینترنت باز می‌شود.</div></div></details>'+
      '';
-  else help+='<details class="rev"><summary><span style="flex:1">نصب روی گوشی</span></summary><div class="in"><div class="note">اندروید: منوی Chrome و «افزودن به صفحه‌ی اصلی». آیفون: دکمه‌ی Share در Safari و «Add to Home Screen».</div></div></details>'+
+  else help+='<details class="rev"><summary><span style="flex:1">نصب روی گوشی</span></summary><div class="in"><div class="note">اندروید: منوی سه‌نقطه‌ی Chrome و «Add to Home screen» یا «Install app» (در گوشی فارسی: «افزودن به صفحه اصلی»). آیفون: دکمه‌ی Share در Safari و «Add to Home Screen».</div></div></details>'+
      '';
   help+='<details class="rev"><summary><span style="flex:1">به‌روزرسانی چطور انجام می‌شود؟</span></summary><div class="in"><div class="note">هر بار که با اینترنت اپ را باز کنید، نسخه‌ی جدید خودکار دریافت می‌شود و پیام «نسخه‌ی جدید آماده است» را می‌بینید. بدون اینترنت، اپ با همان نسخه‌ای که دارید کار می‌کند.</div></div></details>'+
      '';
@@ -1102,6 +1152,7 @@ function settingsView(){
      '<p class="note num">نسخه‌ی دمو با '+fa(QS.length)+' سوال نمونه در '+fa(SECS.length)+' بخش.</p>'+
      (S.needUpdate?'<button class="btn primary wide" data-act="do-update">به‌روزرسانی به نسخه‌ی جدید</button>':'<button class="btn wide" data-act="check-update">بررسی نسخه‌ی جدید</button>')+
      '<div id="amsg" class="note" aria-live="polite"></div>'+
+     '<button class="btn wide" data-act="tour-open">دیدن دوباره‌ی راهنمای آغازین</button>'+
      '<button class="btn wide" data-act="replay-intro">نمایش دوباره‌ی معرفی آغازین</button>'+
      '<button class="btn danger wide" data-act="reset">پاک کردن همه‌ی پیشرفت</button>';
   return h;
@@ -1111,6 +1162,67 @@ function settingsView(){
 var dlgYes=null;
 function ask(msg, yesLabel, fn){ $('dlgMsg').textContent=msg; $('dlgYes').textContent=yesLabel; dlgYes=fn; $('dlg').hidden=false; $('dlgYes').focus(); syncGuard(); }
 function closeDlg(){ $('dlg').hidden=true; dlgYes=null; syncGuard(); }
+
+/* ── راهنمای آغازین: نشان دادن بخش‌های اصلی روی خود صفحه‌ی خانه ── */
+var TOUR_I=0, TOUR=[], TOUR_KEY='', TOUR_HOME=true;
+var TOUR_MAIN=[
+  {sel:null, h:'به آزمون موسیقی خوش آمدید', p:'در چند قدم کوتاه نشان می‌دهیم هر چیز کجاست. هر وقت خواستید «رد کردن» را بزنید.'},
+  {sel:'#view .list', pad:6, h:'بخش‌ها', p:'هر بخش را از اینجا باز کنید. داخل هر بخش تمرین آزادِ مرحله‌به‌مرحله، آزمونک و فهرست غلط‌های همان بخش هست. درصد کنار هر بخش، تسلط شما بر سوال‌های آن است.'},
+  {sel:'[data-act="start-full"]', pad:6, h:'آزمون جامع', p:fa(EXAM_TOTAL)+' سوال از همه‌ی بخش‌ها در '+fa(EXAM_MIN)+' دقیقه، مثل آزمون واقعی. سوال‌ها هر بار تازه انتخاب می‌شوند.'},
+  {sel:'.tab[data-tab="review"]', pad:2, r:18, h:'مرور', p:'هر سوالی که غلط بزنید اینجا جمع می‌شود و با جواب درست از اینجا می‌رود. سوال‌هایی که نشان می‌کنید هم همین‌جاست.'},
+  {sel:'.tab[data-tab="history"]', pad:2, r:18, h:'سابقه', p:'نتیجه‌ی آزمون‌های جامع و آزمونک‌ها اینجا می‌ماند تا پیشرفت خود را ببینید.'},
+  {sel:'#gear', pad:5, r:14, h:'تنظیمات', p:'حالت روشن و تیره، نمره‌ی منفی و راهنمای کامل اپ اینجاست. همین راهنما را هم می‌توانید از آنجا دوباره ببینید.'}
+];
+function tourRender(){
+  var t=TOUR[TOUR_I], last=TOUR_I===TOUR.length-1, el=t.sel?document.querySelector(t.sel):null, T=$('tour');
+  if(t.sel && !el){ if(last) return tourClose(true); TOUR_I++; return tourRender(); }   /* اگر آن بخش روی صفحه نبود، از رویش می‌گذریم */
+  if(!T.firstChild) T.innerHTML='<div class="thole"></div><div class="tcard" role="document"></div>';
+  var hole=T.firstChild, card=T.lastChild, vh=window.innerHeight, vw=window.innerWidth;
+  if(el){
+    var r0=el.getBoundingClientRect();
+    if(r0.top<70 || r0.bottom>vh-90) window.scrollTo(0, Math.max(0, window.pageYOffset + r0.top - Math.max(90,(vh-r0.height)/2)));
+  } else window.scrollTo(0,0);
+  var r=el?el.getBoundingClientRect():null, pad=t.pad||0;
+  if(r && r.height>vh*0.5){ r={left:r.left, top:r.top, width:r.width, height:Math.min(r.height, vh*0.42), bottom:r.top+Math.min(r.height, vh*0.42)}; }
+  hole.className='thole'+(r?'':' none');
+  if(r){ hole.style.left=(r.left-pad)+'px'; hole.style.top=(r.top-pad)+'px'; hole.style.width=(r.width+2*pad)+'px'; hole.style.height=(r.height+2*pad)+'px'; hole.style.borderRadius=(t.r||16)+'px'; }
+  card.innerHTML='<h2 id="tourH">'+t.h+'</h2><p>'+t.p+'</p><div class="tfoot"><span class="tcount num" aria-label="قدم '+fa(TOUR_I+1)+' از '+fa(TOUR.length)+'">'+fa(TOUR_I+1)+' از '+fa(TOUR.length)+'</span>'+
+    (last?'':'<button class="tskip" data-act="tour-skip">رد کردن</button>')+(TOUR_I>0?'<button class="btn small" data-act="tour-prev">قبلی</button>':'')+
+    '<button class="btn small primary" data-act="'+(last?'tour-done':'tour-next')+'" id="tourGo">'+(last?(TOUR.length>1?'تمام':'متوجه شدم'):'بعدی')+'</button></div>';
+  if(TOUR.length<2) card.querySelector('.tcount').style.visibility='hidden';
+  var below = r ? (r.top+r.height/2 < vh/2) : false;
+  card.className='tcard '+(r?(below?'below':'above'):'mid'); card.style.top=card.style.bottom='';
+  if(!r) card.style.top='calc(42% - 70px)';
+  else if(below) card.style.top=(r.bottom+pad+14)+'px';
+  else card.style.bottom=(vh-(r.top-pad)+14)+'px';
+  if(r){ var cr=card.getBoundingClientRect(); card.style.setProperty('--ax', Math.max(22, Math.min(cr.width-22, r.left+r.width/2-cr.left))+'px'); }
+  card.style.animation='none'; void card.offsetWidth; card.style.animation='';
+  try{ $('tourGo').focus({preventScroll:true}); }catch(e){}
+}
+function tourOpen(steps, key){
+  TOUR=steps||TOUR_MAIN; TOUR_KEY=key||'music-quiz-tour-v1'; TOUR_HOME=!steps;
+  if(TOUR_HOME && V.name!=='home') go('home');
+  TOUR_I=0; $('tour').innerHTML=''; $('tour').hidden=false; tourRender(); syncGuard();
+}
+function tourClose(){
+  $('tour').hidden=true; $('tour').innerHTML=''; try{ localStorage.setItem(TOUR_KEY,'1'); }catch(e){}
+  if(TOUR_HOME) window.scrollTo(0,0);
+  syncGuard();
+}
+/* نکته‌های یک‌باره: همان‌جا و همان لحظه‌ای که کاربر به آن بخش می‌رسد */
+var TIP_STAR=[{sel:'#view .qmeta .bm', pad:6, r:14, h:'نشان‌گذاری', p:'اگر سوالی مهم است یا می‌خواهید بعداً دوباره ببینیدش، این نشانک را بزنید. سوال‌های نشان‌شده در تب «مرور» و داخل همان بخش می‌مانند تا خودتان نشان را بردارید.'}];
+var TIP_WRONG=[{sel:'[data-act="wrong-list-sec"]', pad:4, h:'غلط‌ها', p:'سوال‌هایی که غلط زده‌اید اینجا جمع می‌شوند. آن‌ها را دوباره امتحان کنید؛ هر کدام را که درست جواب بدهید از این فهرست می‌رود. همه‌ی غلط‌ها را در تب «مرور» هم می‌بینید.'}];
+function tipSeen(k){ try{ return !!localStorage.getItem(k); }catch(e){ return true; } }
+function tipCheck(){
+  var steps=null, key='';
+  if(V.name==='practice' && P && P.done[P.i]==null && !tipSeen('music-quiz-tip-star')){ steps=TIP_STAR; key='music-quiz-tip-star'; }
+  else if(V.name==='section' && !tipSeen('music-quiz-tip-wrong') && stat(V.cat).wrong.length){ steps=TIP_WRONG; key='music-quiz-tip-wrong'; }
+  if(!steps) return;
+  var at=V.name;
+  setTimeout(function(){ if(V.name===at && $('tour').hidden && $('dlg').hidden && document.querySelector(steps[0].sel)) tourOpen(steps, key); }, 650);
+}
+function tourStep(d){ var n=TOUR_I+d; if(n<0||n>=TOUR.length) return; TOUR_I=n; tourRender(); }
+window.addEventListener('resize', function(){ if(!$('tour').hidden) tourRender(); });
 
 /* ── بازگشت: دکمه‌ی بالای صفحه و دکمه‌ی «بک» خود گوشی هر دو همین مسیر را می‌روند ── */
 function goBack(){
@@ -1124,7 +1236,7 @@ function goBack(){
    دکمه‌ی بکِ گوشی آن را برمی‌دارد و اپ به‌جای بسته شدن یک صفحه عقب می‌رود. در صفحه‌ی خانه نگهبانی نیست و بک اپ را می‌بندد. */
 var guard=false, skipPop=false;
 function syncGuard(){
-  var need = V.name!=='home' || !$('dlg').hidden;
+  var need = V.name!=='home' || !$('dlg').hidden || !$('tour').hidden;
   try{
     if(need && !guard){ history.pushState({mq:1}, ''); guard=true; }
     else if(!need && guard){ guard=false; skipPop=true; history.back(); }
@@ -1133,7 +1245,7 @@ function syncGuard(){
 window.addEventListener('popstate', function(){
   if(skipPop){ skipPop=false; return; }
   guard=false;
-  if(!$('dlg').hidden) closeDlg(); else if(V.name!=='home') goBack();
+  if(!$('dlg').hidden) closeDlg(); else if(!$('tour').hidden){ if(TOUR_I>0) tourStep(-1); else tourClose(false); } else if(V.name!=='home') goBack();
   syncGuard();
 });
 
@@ -1217,6 +1329,11 @@ document.addEventListener('click', function(ev){
     case 'replay-intro': try{ sessionStorage.removeItem('mq-intro-s'); }catch(e){} location.reload(); break;
     case 'force-update': $('forceBtn').textContent='در حال به‌روزرسانی…'; forceUpdate(); break;
     case 'warn-ok': S.warned=1; save(); render(); break;
+    case 'tour-next': tourStep(1); break;
+    case 'tour-prev': tourStep(-1); break;
+    case 'tour-skip': tourClose(false); break;
+    case 'tour-done': tourClose(true); break;
+    case 'tour-open': tourOpen(); break;
     case 'ios-ok': S.iosHint=1; save(); render(); break;
     case 'and-ok': S.andHint=1; save(); render(); break;
     case 'install':
@@ -1243,6 +1360,14 @@ render();
 /* ── صفحه‌ی ورود ──
    بار اول: معرفی کامل، و اگر اپ قابل ذخیره‌ی آفلاین است تا رسیدن دانلود به ۱۰۰٪ روی همین صفحه می‌ماند.
    دفعه‌های بعد: نمایش کوتاه لوگو. مدت‌ها از لحظه‌ی دیده شدن صفحه‌ی ورود حساب می‌شوند. */
+/* اولین اجرای اپ روی این گوشی: بعد از صفحه‌ی ورود، راهنمای آغازین روی صفحه‌ی خانه نشان داده می‌شود */
+try{
+  /* شرط: راهنما قبلاً دیده نشده و کاربر هنوز هیچ سوالی جواب نداده است (یعنی تازه‌وارد است، حتی اگر صفحه‌ی ورود را قبلاً دیده باشد) */
+  if(QS.length && !tipSeen('music-quiz-tour-v1') && !Object.keys(S.ans).length && !S.hist.length && !S.exam){
+    /* تا رفتن صفحه‌ی ورود و نشستن صفحه‌ی خانه صبر می‌کنیم تا جای هر بخش درست اندازه گرفته شود */
+    var tw=setInterval(function(){ var sp0=$('splash'); if(!sp0 || sp0.classList.contains('hide')){ clearInterval(tw); setTimeout(function(){ if(V.name==='home' && $('dlg').hidden) tourOpen(); }, 1700); } }, 200);
+  }
+}catch(e){}
 (function(){
   var sp=$('splash'), first=sp.classList.contains('first'), MIN=first?4600:900, ready=false, gone=false, timer=null;
   var waitCache=!!(window.MQ_SW && MQ_SW.on && MQ_SW.first), cacheDone=false, skipped=false;
@@ -1256,8 +1381,11 @@ render();
     if(waitCache){
       if(cacheDone) toast('اپ برای استفاده‌ی آفلاین آماده است', 4000);
       else { /* کاربر منتظر نماند: دانلود در پس‌زمینه ادامه دارد و پایین صفحه نشان داده می‌شود */
-        var pct0=MQ_SW.total?Math.round(MQ_SW.done/MQ_SW.total*100):0; toast('در حال دانلود برای استفاده‌ی آفلاین', 90000, pct0);
-        window.MQ_onProgress=function(pct){ if(!cacheDone) toast('در حال دانلود برای استفاده‌ی آفلاین', 90000, pct); };
+        if(!MQ_SW.failed){
+          var pct0=MQ_SW.total?Math.round(MQ_SW.done/MQ_SW.total*100):0; toast('در حال دانلود برای استفاده‌ی آفلاین', 90000, pct0);
+          window.MQ_onProgress=function(pct){ if(!cacheDone) toast('در حال دانلود برای استفاده‌ی آفلاین', 90000, pct); };
+        }
+        if(V.name==='home') render();
       }
     }
   }
@@ -1267,16 +1395,27 @@ render();
     clearTimeout(timer); timer=setTimeout(leave, now ? 0 : Math.max(0, MIN-shown()));
   }
   function cacheFinished(){
-    if(cacheDone) return; cacheDone=true;
+    if(cacheDone) return; cacheDone=true; MQ_SW.ready=true; MQ_SW.failed=false; sp.classList.remove('retry');
     var tr=$('splashTrack'), pc=$('splashPct'); if(tr && tr.firstChild) tr.firstChild.style.width='100%'; if(pc) pc.textContent=fa(100)+'٪';
-    if(gone) toast('اپ برای استفاده‌ی آفلاین آماده است', 4500);
+    if(gone){ toast('اپ برای استفاده‌ی آفلاین آماده است', 4500); if(V.name==='home') render(); }
     else setTimeout(function(){ tryLeave(); }, 600);   /* یک لحظه ۱۰۰٪ دیده شود */
+  }
+  /* دانلود اولیه شکست خورد یا اینترنت قطع شد: همان‌جا «تلاش دوباره» و راه ورود بدون دانلود */
+  function cacheFailed(){
+    if(cacheDone) return;
+    window.MQ_onProgress=null;
+    if(gone){ $('toast').hidden=true; if(V.name==='home') render(); return; }
+    sp.classList.add('retry');
+    $('splashMsg').textContent='دانلود کامل نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.';
+    var b=$('skipWait'); if(b){ b.hidden=false; b.textContent='ورود بدون دانلود'; }
   }
   if(waitCache){
     window.MQ_onProgress=function(){ if(MQ_SW.total && MQ_SW.done>=MQ_SW.total) cacheFinished(); };
     try{ navigator.serviceWorker.ready.then(cacheFinished); }catch(e){ cacheFinished(); }
     if(MQ_SW.total && MQ_SW.done>=MQ_SW.total) cacheFinished();
+    window.MQ_onCacheFail=cacheFailed; if(MQ_SW.failed) cacheFailed();
     setTimeout(function(){ var b=$('skipWait'); if(b && !gone && !cacheDone) b.hidden=false; }, 10000);   /* اینترنت کند: راه خروج */
+    setTimeout(function(){ if(!gone && !cacheDone) sp.classList.add('slow'); }, 20000);                    /* خیلی کند: دکمه‌ی تلاش دوباره هم بیاید */
     setTimeout(function(){ if(!cacheDone){ skipped=true; tryLeave(); } }, 60000);
     window.MQ_skipWait=function(){ skipped=true; tryLeave(true); };
   }
