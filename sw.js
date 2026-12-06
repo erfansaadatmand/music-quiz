@@ -1,5 +1,5 @@
 /* ذخیره‌ی آفلاین. هر بار که index.html یا questions.js را عوض کردید این عدد را یکی بالا ببرید. */
-const CACHE_VERSION = 23;
+const CACHE_VERSION = 24;
 const CACHE = 'music-quiz-v' + CACHE_VERSION;
 const FILES = ['./', 'index.html', 'questions.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
