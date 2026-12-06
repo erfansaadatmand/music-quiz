@@ -1,5 +1,5 @@
 /* ذخیره‌ی آفلاین. هر بار که index.html یا questions.js را عوض کردید این عدد را یکی بالا ببرید. */
-const CACHE_VERSION = 42;
+const CACHE_VERSION = 45;
 const CACHE = 'music-quiz-v' + CACHE_VERSION;
 const FILES = ['./', 'index.html', 'questions.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
@@ -42,6 +42,8 @@ self.addEventListener('activate', (e) => {
 /* اول از حافظه‌ی گوشی، اگر نبود از اینترنت (و نگه داشتن نسخه‌ای از آن، مثلاً فونت). */
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  /* فقط فایل‌های خود اپ؛ درخواست به سایت‌های دیگر (مثل آمار گوگل) دست‌نخورده می‌ماند و ذخیره نمی‌شود */
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   /* version.json همیشه از اینترنت خوانده می‌شود تا اپ بفهمد نسخه‌اش هنوز مجاز است یا نه */
   if (new URL(e.request.url).pathname.endsWith('/version.json')) return;
   e.respondWith(

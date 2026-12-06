@@ -243,7 +243,7 @@ window.MQ_SW={done:0,total:0,first:false,on:false};
     window.addEventListener('offline', function(){ if(MQ_SW.first && !MQ_SW.ready){ MQ_SW.failed=true; if(window.MQ_onCacheFail) window.MQ_onCacheFail(); } });
   }catch(e){}
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); window.MQ_install=e; if(window.MQ_onInstallable) window.MQ_onInstallable(); });
-  window.addEventListener('appinstalled', function(){ window.MQ_install=null; if(window.MQ_onInstallable) window.MQ_onInstallable(); });
+  window.addEventListener('appinstalled', function(){ window.MQ_install=null; if(window.MQ_onInstallable) window.MQ_onInstallable(); if(window.MQ_track) window.MQ_track('app_installed'); });
 })();
 </script>
 <style>
@@ -518,7 +518,50 @@ function pathInfo(cat){
   return {stage:0, stages:m, ids:[]};
 }
 function toneOf(p){ return p==null?'none':p>=70?'good':p>=50?'warn':'bad'; }
-function record(id, correct, pick){ var a=S.ans[id]||{n:0}; a.n++; a.c=!!correct; if(pick!=null) a.p=pick; S.ans[id]=a; }
+function record(id, correct, pick){ var a=S.ans[id]||{n:0}; a.n++; a.c=!!correct; if(pick!=null) a.p=pick; S.ans[id]=a; track('question_answer',{qid:id, section:QBY[id]?QBY[id].cat:'', correct:correct?1:0}); }
+
+/* ── آمار ناشناس استفاده (Google Analytics 4 / Firebase) ──
+   فقط وقتی کار می‌کند که analyticsId در questions.js پر شده باشد و کاربر در تنظیمات خاموشش نکرده باشد.
+   رویدادها اول روی گوشی صف می‌شوند (آفلاین هم) و وقتی اینترنت و اسکریپت گوگل آماده شد فرستاده می‌شوند.
+   هیچ نام، شماره یا متن نوشته‌شده‌ی کاربر فرستاده نمی‌شود. */
+var AN_ID=(BANK.settings&&BANK.settings.analyticsId)||'', AN_Q=[], AN_READY=false, AN_LOADING=false, AN_ERRS=0;
+try{ AN_Q=JSON.parse(localStorage.getItem('music-quiz-anq')||'[]')||[]; }catch(e){ AN_Q=[]; }
+function anOn(){ return !!AN_ID && !S.noStats && !window.MQ_WIPING; }
+function anSave(){ try{ localStorage.setItem('music-quiz-anq', JSON.stringify(AN_Q)); }catch(e){} }
+function anBase(){ var pf=platform(); return {app_platform:pf.ios?'ios':pf.android?'android':'desktop', install_mode:pf.installed?'installed':'browser', app_build:APP_BUILD}; }
+function track(name, params){
+  if(!anOn()) return;
+  var p=anBase(), k; if(params) for(k in params) p[k]=params[k];
+  AN_Q.push({n:name, p:p, t:Date.now()}); if(AN_Q.length>300) AN_Q=AN_Q.slice(-300);
+  anSave(); anFlush();
+}
+function anLoad(){
+  if(AN_READY || AN_LOADING || !anOn() || navigator.onLine===false) return;
+  AN_LOADING=true;
+  window.dataLayer=window.dataLayer||[];
+  if(!window.gtag) window.gtag=function(){ window.dataLayer.push(arguments); };
+  if(!window.MQ_GTAG_INIT){
+    window.MQ_GTAG_INIT=true;
+    gtag('js', new Date());
+    gtag('config', AN_ID, {send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false});
+    gtag('set', 'user_properties', anBase());
+  }
+  var sc=document.createElement('script'); sc.async=true; sc.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(AN_ID);
+  sc.onload=function(){ AN_LOADING=false; AN_READY=true; anFlush(); };
+  sc.onerror=function(){ AN_LOADING=false; if(sc.parentNode) sc.parentNode.removeChild(sc); };   /* اینترنت نبود یا گوگل در دسترس نبود: صف می‌ماند */
+  document.head.appendChild(sc);
+}
+function anFlush(){
+  if(!anOn() || !AN_Q.length) return;
+  if(!AN_READY){ anLoad(); return; }
+  if(navigator.onLine===false) return;
+  var old=Date.now()-72*3600e3, q=AN_Q; AN_Q=[]; anSave();
+  q.forEach(function(e){ if(e.t>=old) gtag('event', e.n, e.p); });   /* رویدادهای خیلی کهنه دور ریخته می‌شوند */
+}
+window.addEventListener('online', function(){ setTimeout(anFlush, 1500); });
+window.MQ_track=track;
+window.addEventListener('error', function(e){ if(AN_ERRS++<5) track('app_error',{msg:String(e.message||'error').slice(0,100), at:String(e.filename||'').split('/').pop().slice(0,40)+':'+(e.lineno||0), view:(typeof V==='object'&&V)?V.name:''}); });
+window.addEventListener('unhandledrejection', function(e){ if(AN_ERRS++<5) track('app_error',{msg:String(e.reason&&e.reason.message||e.reason||'rejection').slice(0,100), at:'promise', view:(typeof V==='object'&&V)?V.name:''}); });
 var MARK_SVG='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>';
 /* کد سوال: نام بخش و شماره‌ی سوال در همان بخش (از id گرفته می‌شود و با جابه‌جایی سوال‌ها عوض نمی‌شود) */
 function qNum(q){ var m=/(\d+)\s*$/.exec(q.id); return m?parseInt(m[1],10):0; }
@@ -754,6 +797,9 @@ function go(name, extra){
   stopAudio(); if(tick){ clearInterval(tick); tick=null; }
   var from=TABS.indexOf(V.name), to=TABS.indexOf(name), anim=(from>=0&&to>=0&&from!==to)?(to>from?'tl':'tr'):(V.name!==name?'fd':'');
   V={name:name}; if(extra) for(var k in extra) V[k]=extra[k];
+  track('page_view',{page_title:name+(V.cat?': '+V.cat:''), page_location:location.origin+location.pathname+'#'+name+(V.cat?'/'+V.cat:''), section:V.cat||(((name==='practice'||name==='pdone')&&P&&P.cat)||'')});
+  if(name==='practice' && P && !P.tracked){ P.tracked=1; track('practice_start',{section:P.cat||'all', mode:P.mode||'path'}); }
+  if(name==='pdone' && P){ track('practice_done',{section:P.cat||'all', mode:P.mode||'path', total:P.ids.length, correct:P.ok}); }
   render(); window.scrollTo(0,0);
   var vw=$('view'); vw.classList.remove('tl','tr','fd'); if(anim){ void vw.offsetWidth; vw.classList.add(anim); }
 }
@@ -980,8 +1026,9 @@ function browseView(){
     return qDetail(q, fa(qNum(q))+'. ');
   }).join('');
   if(f==='bad' && cnt.bad) h+='<button class="btn primary wide" data-act="review" data-cat="'+cat+'">تمرین همین غلط‌ها</button>';
+  if(f==='star' && cnt.star) h+='<button class="btn primary wide" data-act="practice-star" data-cat="'+cat+'">تمرین نشان‌شده‌ها</button>';
   h+= n ? items : '<p class="note">در این دسته سوالی نیست.</p>';
-  if(cnt.star) h+='<button class="btn wide" data-act="practice-star" data-cat="'+cat+'">تمرین نشان‌شده‌ها</button>';
+  if(f!=='star' && cnt.star) h+='<button class="btn wide" data-act="practice-star" data-cat="'+cat+'">تمرین نشان‌شده‌ها</button>';
   h+='<p class="note">سوال‌هایی که هنوز ندیده‌اید اینجا نمی‌آیند تا تمرین آزاد لو نرود.</p><div id="amsg" class="note" aria-live="polite"></div>';
   return h;
 }
@@ -993,7 +1040,8 @@ function reviewView(){
     var w=stat(sec.id).wrong.length;
     if(w){ wrongTotal+=w; rows+='<button class="row" data-act="wrong-list" data-cat="'+sec.id+'"><div class="body"><div class="name">'+esc(sec.title)+'</div><div class="sub num">'+fa(w)+' سوال غلط · دیدن سوال‌ها و امتحان دوباره</div></div></button>'; }
     var qs=catQs(sec.id).filter(function(q){return S.star[q.id];});
-    if(qs.length){ nStar+=qs.length; stars+='<div class="head"><h3 class="gname" style="flex:1;margin:0 4px">'+esc(sec.title)+'</h3><button class="btn small" data-act="practice-star" data-cat="'+sec.id+'">تمرین این‌ها</button></div>'+qs.map(function(q){ return qDetail(q, fa(qNum(q))+'. '); }).join(''); }
+    /* مثل غلط‌ها: برای هر بخش یک ردیف؛ خود سوال‌ها در فهرست همان بخش باز می‌شوند تا این صفحه با زیاد شدن نشان‌ها شلوغ نشود */
+    if(qs.length){ nStar+=qs.length; stars+='<button class="row" data-act="star-list" data-cat="'+sec.id+'"><div class="body"><div class="name">'+esc(sec.title)+'</div><div class="sub num">'+fa(qs.length)+' سوال نشان‌شده · دیدن سوال‌ها و تمرین</div></div></button>'; }
   });
   var h='<div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="tile"><small>غلط‌ها</small><b class="num">'+fa(wrongTotal)+'</b></div><div class="tile"><small>نشان‌شده‌ها</small><b class="num">'+fa(nStar)+'</b></div></div>';
   h+='<div class="head"><h2>غلط‌ها</h2></div>';
@@ -1001,7 +1049,7 @@ function reviewView(){
     ? '<button class="btn primary wide" data-act="review-all">مرور غلط‌ها از همه‌ی بخش‌ها ('+fa(Math.min(10,wrongTotal))+' سوال)</button><div class="list">'+rows+'</div>'
     : '<p class="note">غلطی برای مرور ندارید. هر سوالی که در تمرین یا آزمون غلط بزنید اینجا جمع می‌شود و با درست جواب دادن از اینجا می‌رود.</p>';
   h+='<div class="head"><h2>نشان‌شده‌ها</h2></div>';
-  h+= nStar ? stars : '<p class="note">سوال نشان‌شده‌ای ندارید. در تمرین آزاد با دکمه‌ی «نشان‌گذاری» بالای هر سوال می‌توانید آن را اینجا نگه دارید.</p>';
+  h+= nStar ? '<div class="list">'+stars+'</div>' : '<p class="note">سوال نشان‌شده‌ای ندارید. در تمرین آزاد با دکمه‌ی «نشان‌گذاری» بالای هر سوال می‌توانید آن را اینجا نگه دارید.</p>';
   return h+'<div id="amsg" class="note" aria-live="polite"></div>';
 }
 
@@ -1017,7 +1065,7 @@ function startExam(kind, cat){
   }
   if(!ids.length) return;
   S.exam={kind:kind, cat:cat||null, title:title, ids:ids, pick:{}, flag:{}, i:0, start:Date.now(), dur:dur};
-  save(); go('exam');
+  save(); track('exam_start',{kind:kind, section:cat||'all', total:ids.length}); go('exam');
 }
 function remain(){ return Math.max(0, Math.round(S.exam.dur - (Date.now()-S.exam.start)/1000)); }
 function clock(sec){ var m=Math.floor(sec/60), s=sec%60; return fa(m)+':'+(s<10?'۰':'')+fa(s); }
@@ -1058,6 +1106,7 @@ function finishExam(timeUp){
   R={title:E.title, kind:E.kind, total:total, ok:ok, wrong:wrong, blank:total-ok-wrong, pct:pct, neg:S.neg, per:per, items:items,
      used:Math.min(E.dur, Math.round((Date.now()-E.start)/1000)), timeUp:!!timeUp};
   S.hist.unshift({d:Date.now(), kind:E.kind, title:E.title, cat:E.cat||null, pct:Math.round(pct*10)/10, ok:ok, total:total});
+  track('exam_done',{kind:E.kind, section:E.cat||'all', score:Math.round(pct), total:total, correct:ok, wrong:wrong, blank:total-ok-wrong, minutes:Math.round(R.used/60), time_up:timeUp?1:0, negative:S.neg?1:0});
   /* از هر نوع (جامع و آزمونک) آخرین ۲۰ تا نگه داشته می‌شود */
   var keep={full:0, cat:0}; S.hist=S.hist.filter(function(x){ return ++keep[isFull(x)?'full':'cat']<=20; }); S.exam=null; save();
   closeDlg(); go('result');
@@ -1126,7 +1175,7 @@ function settingsView(){
   var h='<div class="head"><h2>ظاهر</h2></div><div class="seg" role="group" aria-label="ظاهر اپ">'+[['auto','خودکار'],['light','روشن'],['dark','تیره']].map(function(x){
     return '<button class="'+(th===x[0]?'on':'')+'" data-act="theme" data-t="'+x[0]+'" aria-pressed="'+(th===x[0])+'">'+IC[x[0]]+'<span>'+x[1]+'</span></button>'; }).join('')+'</div>'+
     (th==='auto'?'<p class="note">خودکار یعنی اپ با حالت روشن یا تیره‌ی خود گوشی هماهنگ می‌شود.</p>':'');
-  h+='<div class="head"><h2>آزمون</h2></div><div class="list"><div class="sw"><label for="neg"><b>نمره‌ی منفی</b><br><span class="note">مثل کنکور: هر سه جواب غلط، نمره‌ی یک جواب درست را از بین می‌برد</span></label><input type="checkbox" id="neg"'+(S.neg?' checked':'')+'></div></div>'+
+  h+='<div class="head"><h2>آزمون</h2></div><div class="list"><div class="sw"><label for="neg"><b>نمره‌ی منفی</b><br><span class="note">مثل کنکور: هر سه جواب غلط، نمره‌ی یک جواب درست را از بین می‌برد</span></label><input type="checkbox" id="neg"'+(S.neg?' checked':'')+'></div>'+(AN_ID?'<div class="sw"><label for="stats"><b>آمار ناشناس استفاده</b><br><span class="note">برای بهتر کردن اپ، فقط این‌ها فرستاده می‌شود: نوع گوشی، بخش‌هایی که باز می‌شود، درست و غلط بودن جواب‌ها و خطاهای برنامه. نام یا اطلاعات شخصی فرستاده نمی‌شود.</span></label><input type="checkbox" id="stats"'+(S.noStats?'':' checked')+'></div>':'')+'</div>'+
      '<p class="note">نمره‌ی منفی برای این است که کسی شانسی جواب ندهد. سوال بی‌جواب نمره‌ای کم نمی‌کند. فقط روی نمره‌ی آزمونک و آزمون جامع اثر دارد، نه روی تمرین آزاد و درصد «بلد».</p>';
   var pf=platform(), help='';
   help+='<details class="rev"><summary><span style="flex:1">درصد «بلد» و نوار سه‌رنگ چیست؟</span></summary><div class="in"><div class="note">درصد کنار هر بخش یعنی از کل سوال‌های آن بخش چند درصد را بلدید. سوالی بلد حساب می‌شود که آخرین جواب شما به آن درست باشد. در نوار، سبز یعنی بلد، قرمز یعنی غلط و خاکستری یعنی هنوز ندیده‌اید.</div></div></details>'+
@@ -1165,10 +1214,12 @@ var dlgYes=null;
 function ask(msg, yesLabel, fn){ $('dlgMsg').textContent=msg; $('dlgYes').textContent=yesLabel; dlgYes=fn; $('dlg').hidden=false; $('dlgYes').focus(); syncGuard(); }
 function closeDlg(){ $('dlg').hidden=true; dlgYes=null; syncGuard(); }
 
+track('app_open',{theme:document.documentElement.getAttribute('data-theme')||'auto', first_run:Object.keys(S.ans).length?0:1, answered:Object.keys(S.ans).length, online:navigator.onLine?1:0});
+
 /* ── شروع از صفر: هر چه این اپ روی گوشی نگه داشته پاک می‌شود و صفحه از نو باز می‌شود.
    با افزودن ?reset=1 به آخر آدرس هم همین کار انجام می‌شود (برای وقتی که از تنظیمات مرورگر نمی‌شود پاک کرد). ── */
 function mqWipe(){
-  window.MQ_WIPING=true;
+  track('reset_all'); window.MQ_WIPING=true;
   var jobs=[];
   try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('music-quiz-')===0) localStorage.removeItem(k); }); }catch(e){}
   try{ Object.keys(sessionStorage).forEach(function(k){ if(k.indexOf('mq-')===0) sessionStorage.removeItem(k); }); }catch(e){}
@@ -1219,6 +1270,7 @@ function tourOpen(steps, key){
   TOUR=steps||TOUR_MAIN; TOUR_KEY=key||'music-quiz-tour-v1'; TOUR_HOME=!steps;
   if(TOUR_HOME && V.name!=='home') go('home');
   TOUR_I=0; $('tour').innerHTML=''; $('tour').hidden=false; tourRender(); syncGuard();
+  track('tutorial_begin',{tour:TOUR_KEY.replace('music-quiz-','')});
 }
 function tourClose(){
   $('tour').hidden=true; $('tour').innerHTML=''; try{ localStorage.setItem(TOUR_KEY,'1'); }catch(e){}
@@ -1285,9 +1337,10 @@ document.addEventListener('click', function(ev){
       var tv=el.getAttribute('data-t');
       if(tv==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', tv);
       try{ if(tv==='auto') localStorage.removeItem('music-quiz-theme'); else localStorage.setItem('music-quiz-theme', tv); }catch(e){}
-      render(); break;
+      track('setting_change',{name:'theme', value:tv}); render(); break;
     case 'wrong-list-sec': go('browse',{cat:cat, filter:'bad', from:'section'}); break;
     case 'wrong-list': go('browse',{cat:cat, filter:'bad', from:'review'}); break;
+    case 'star-list': go('browse',{cat:cat, filter:'star', from:'review'}); break;
     case 'review-all': startPractice(null,'wrong-all'); break;
     case 'bfilter': V.filter=el.getAttribute('data-f'); V.open=null; V.shown=null; render(); break;
     case 'show-ans': V.shown=el.getAttribute('data-id'); V.open=V.shown; render(); break;
@@ -1297,7 +1350,7 @@ document.addEventListener('click', function(ev){
       go('practice'); break;
     case 'practice-star': startPractice(cat,'star'); break;
     case 'star':
-      var sid=el.getAttribute('data-id'); if(S.star[sid]) delete S.star[sid]; else S.star[sid]=1; save();
+      var sid=el.getAttribute('data-id'); if(S.star[sid]) delete S.star[sid]; else S.star[sid]=1; save(); track('bookmark',{qid:sid, on:S.star[sid]?1:0, where:V.name});
       if(V.name==='browse'||V.name==='review'||V.name==='result') V.open=sid;
       if(V.name==='exam') rerenderExam(); else { stopAudio(); render(); }
       break;
@@ -1348,13 +1401,13 @@ document.addEventListener('click', function(ev){
     case 'warn-ok': S.warned=1; save(); render(); break;
     case 'tour-next': tourStep(1); break;
     case 'tour-prev': tourStep(-1); break;
-    case 'tour-skip': tourClose(false); break;
-    case 'tour-done': tourClose(true); break;
+    case 'tour-skip': track('tutorial_skip',{tour:TOUR_KEY.replace('music-quiz-',''), step:TOUR_I+1}); tourClose(false); break;
+    case 'tour-done': track('tutorial_complete',{tour:TOUR_KEY.replace('music-quiz-','')}); tourClose(true); break;
     case 'tour-open': tourOpen(); break;
-    case 'ios-ok': S.iosHint=1; save(); render(); break;
-    case 'and-ok': S.andHint=1; save(); render(); break;
+    case 'ios-ok': S.iosHint=1; save(); track('install_hint',{result:'dismissed', os:'ios'}); render(); break;
+    case 'and-ok': S.andHint=1; save(); track('install_hint',{result:'dismissed', os:'android'}); render(); break;
     case 'install':
-      if(window.MQ_install){ try{ window.MQ_install.prompt(); }catch(e){} window.MQ_install=null; S.andHint=1; save(); render(); }
+      if(window.MQ_install){ try{ window.MQ_install.prompt(); }catch(e){} window.MQ_install=null; S.andHint=1; save(); track('install_hint',{result:'accepted', os:'android'}); render(); }
       break;
     case 'do-update': S.needUpdate=0; save(); location.reload(); break;
     case 'check-update':
@@ -1369,7 +1422,10 @@ document.addEventListener('click', function(ev){
   }
 });
 function rerenderExam(top){ stopAudio(); if(tick){ clearInterval(tick); tick=null; } render(); if(top) window.scrollTo(0,0); }
-document.addEventListener('change', function(ev){ if(ev.target.id==='neg'){ S.neg=ev.target.checked; save(); } });
+document.addEventListener('change', function(ev){
+  if(ev.target.id==='neg'){ S.neg=ev.target.checked; save(); track('setting_change',{name:'negative', value:S.neg?'on':'off'}); }
+  if(ev.target.id==='stats'){ if(!ev.target.checked){ track('setting_change',{name:'stats', value:'off'}); S.noStats=1; AN_Q=[]; anSave(); } else { S.noStats=0; } save(); }
+});
 document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && !$('dlg').hidden) closeDlg(); });
 
 render();
@@ -1413,6 +1469,7 @@ try{
   }
   function cacheFinished(){
     if(cacheDone) return; cacheDone=true; MQ_SW.ready=true; MQ_SW.failed=false; sp.classList.remove('retry');
+    if(MQ_SW.first) track('offline_download',{result:'done', seconds:Math.round(shown()/1000)});
     var tr=$('splashTrack'), pc=$('splashPct'); if(tr && tr.firstChild) tr.firstChild.style.width='100%'; if(pc) pc.textContent=fa(100)+'٪';
     if(gone){ toast('اپ برای استفاده‌ی آفلاین آماده است', 4500); if(V.name==='home') render(); }
     else setTimeout(function(){ tryLeave(); }, 600);   /* یک لحظه ۱۰۰٪ دیده شود */
@@ -1420,6 +1477,7 @@ try{
   /* دانلود اولیه شکست خورد یا اینترنت قطع شد: همان‌جا «تلاش دوباره» و راه ورود بدون دانلود */
   function cacheFailed(){
     if(cacheDone) return;
+    if(!MQ_SW.failTracked){ MQ_SW.failTracked=true; track('offline_download',{result:'failed', online:navigator.onLine?1:0}); }
     window.MQ_onProgress=null;
     if(gone){ $('toast').hidden=true; if(V.name==='home') render(); return; }
     sp.classList.add('retry');
@@ -1434,7 +1492,7 @@ try{
     setTimeout(function(){ var b=$('skipWait'); if(b && !gone && !cacheDone) b.hidden=false; }, 10000);   /* اینترنت کند: راه خروج */
     setTimeout(function(){ if(!gone && !cacheDone) sp.classList.add('slow'); }, 20000);                    /* خیلی کند: دکمه‌ی تلاش دوباره هم بیاید */
     setTimeout(function(){ if(!cacheDone){ skipped=true; tryLeave(); } }, 60000);
-    window.MQ_skipWait=function(){ skipped=true; tryLeave(true); };
+    window.MQ_skipWait=function(){ skipped=true; track('offline_download',{result:MQ_SW.failed?'skipped_after_fail':'skipped', seconds:Math.round(shown()/1000)}); tryLeave(true); };
   }
   function fin(){ if(ready) return; ready=true; tryLeave(); }
   /* با یک لمس می‌شود معرفی را رد کرد، مگر وقتی دانلود اولیه هنوز تمام نشده */

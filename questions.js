@@ -31,7 +31,8 @@
 */
 window.QUESTION_BANK = {
   /* stageSize: تعداد سوال هر مرحله‌ی تمرین آزاد. پیشنهاد: ۱۰. */
-  settings: { stageSize: 10 },
+  /* analyticsId: شناسه‌ی Google Analytics 4 / Firebase (شکل G-XXXXXXXXXX). تا وقتی خالی است هیچ آماری فرستاده نمی‌شود. */
+  settings: { stageSize: 10, analyticsId: "" },
 
   /* ترتیب و گروه‌بندی بخش‌ها در صفحه‌ی اصلی. group عنوان گروه است. */
   sections: [
