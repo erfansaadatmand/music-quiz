@@ -239,6 +239,8 @@ window.MQ_SW={done:0,total:0,first:false,on:false};
       MQ_SW.reg=reg;
       /* وقتی کاربر بعد از مدتی به اپِ باز برمی‌گردد، دوباره دنبال نسخه‌ی جدید بگرد */
       document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ try{ reg.update(); }catch(e){} } });
+      /* اگر اپ مدت زیادی باز بماند هم هر نیم ساعت یک بار سر بزن */
+      setInterval(function(){ try{ reg.update(); }catch(e){} }, 30*60*1000);
     }).catch(function(){ MQ_SW.failed=true; if(window.MQ_onCacheFail) window.MQ_onCacheFail(); });
     window.addEventListener('offline', function(){ if(MQ_SW.first && !MQ_SW.ready){ MQ_SW.failed=true; if(window.MQ_onCacheFail) window.MQ_onCacheFail(); } });
   }catch(e){}
@@ -415,6 +417,7 @@ window.MQ_SW={done:0,total:0,first:false,on:false};
 .tour .tcount{flex:1;font-size:12.5px;color:var(--muted)}
 .tour .tskip{border:0;background:none;color:var(--muted);font-size:13.5px;padding:8px 6px;min-height:40px}
 @media (prefers-reduced-motion:reduce){.tour .tcard{animation:none}.tour .thole{transition:none}}
+.dlg .box.news{max-height:82vh;overflow:auto}.news h2{margin:0;font-size:1.1rem}.news ul{margin:4px 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}.news .when{opacity:.7;font-size:.85em;margin:8px 0 2px}
 .dlg .box{background:var(--surface);border-radius:16px;padding:18px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:14px}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--bg);padding:1px 6px;border-radius:6px;direction:ltr;display:inline-block}
 </style>
@@ -459,6 +462,13 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background
   </div>
 </div>
 <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-label="راهنمای آغازین"></div>
+<div class="dlg" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
+  <div class="box news">
+    <h2 id="newsT"></h2>
+    <div id="newsB"></div>
+    <div class="btns" id="newsBtns"></div>
+  </div>
+</div>
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgMsg">
   <div class="box">
     <p id="dlgMsg"></p>
@@ -480,7 +490,7 @@ var EXAM = BANK.exam || {minutes:60, blocks:[{title:'', total:40, parts:EXAM_CAT
 var EXAM_MIN = EXAM.minutes || 60, EXAM_TOTAL = EXAM.blocks.reduce(function(a,b){return a+b.total;},0);
 var KEYS = ['۱','۲','۳','۴','۵','۶'];
 /* شماره‌ی ساخت اپ. با هر انتشار یکی بالا ببرید؛ version.json روی هاست می‌گوید کمترین شماره‌ی مجاز چند است. */
-var APP_BUILD = 5, APP_VERSION = window.MQ_VER || '۱٫۳';
+var APP_BUILD = 6, APP_VERSION = window.MQ_VER || '۱٫۳';
 var $ = function(id){ return document.getElementById(id); };
 function fa(n,d){ return Number(n).toLocaleString('fa-IR',{maximumFractionDigits:d||0}); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -1192,15 +1202,16 @@ function settingsView(){
      '';
   else help+='<details class="rev"><summary><span style="flex:1">نصب روی گوشی</span></summary><div class="in"><div class="note">اندروید: منوی سه‌نقطه‌ی Chrome و «Add to Home screen» یا «Install app» (در گوشی فارسی: «افزودن به صفحه اصلی»). آیفون: دکمه‌ی Share در Safari و «Add to Home Screen».</div></div></details>'+
      '';
-  help+='<details class="rev"><summary><span style="flex:1">به‌روزرسانی چطور انجام می‌شود؟</span></summary><div class="in"><div class="note">هر بار که با اینترنت اپ را باز کنید، نسخه‌ی جدید خودکار دریافت می‌شود و پیام «نسخه‌ی جدید آماده است» را می‌بینید. بدون اینترنت، اپ با همان نسخه‌ای که دارید کار می‌کند.</div></div></details>'+
+  help+='<details class="rev"><summary><span style="flex:1">به‌روزرسانی چطور انجام می‌شود؟</span></summary><div class="in"><div class="note">هر بار که با اینترنت اپ را باز یا صفحه را تازه کنید، آخرین نسخه خودکار دریافت می‌شود. اگر چیزی تغییر کرده باشد، پنجره‌ی «تازه‌های این نسخه» می‌گوید در هر بخش چند سوال تازه یا اصلاح‌شده آمده و چه قابلیت تازه‌ای اضافه شده است.<br>اگر اپ مدتی باز مانده، در «تنظیمات» دکمه‌ی «بررسی به‌روزرسانی» را بزنید: اپ نسخه‌ی روی سایت را بررسی می‌کند، پیش از به‌روزرسانی می‌گوید چه چیزی تازه است و با «به‌روزرسانی» آن را می‌گیرد. «تازه‌های آخرین به‌روزرسانی» همان گزارش را دوباره نشان می‌دهد.<br>پیشرفت، جواب‌ها و نشان‌های شما با به‌روزرسانی پاک نمی‌شود. بدون اینترنت، اپ با همان نسخه‌ای که دارید کار می‌کند.</div></div></details>'+
      '';
   h+='<div class="head"><h2>راهنما</h2></div>'+help;
   if(pf.android && !pf.installed && window.MQ_install) h+='<button class="btn primary wide" data-act="install">نصب اپ روی این گوشی</button>';
   h+='<div class="head"><h2>درباره‌ی اپ</h2></div>'+
      '<p class="note num"><b>آزمون موسیقی</b> · نسخه‌ی '+APP_VERSION+'<br>ساخته‌شده توسط گروه مانا</p>'+
      '<p class="note num">نسخه‌ی دمو با '+fa(QS.length)+' سوال نمونه در '+fa(SECS.length)+' بخش.</p>'+
-     (S.needUpdate?'<button class="btn primary wide" data-act="do-update">به‌روزرسانی به نسخه‌ی جدید</button>':'<button class="btn wide" data-act="check-update">بررسی نسخه‌ی جدید</button>')+
+     (S.needUpdate?'<button class="btn primary wide" data-act="do-update">به‌روزرسانی به نسخه‌ی جدید</button>':'<button class="btn wide" data-act="check-update">بررسی به‌روزرسانی</button>')+
      '<div id="amsg" class="note" aria-live="polite"></div>'+
+     (S.lastNews?'<button class="btn wide" data-act="news-last">تازه‌های آخرین به‌روزرسانی</button>':'')+
      '<button class="btn wide" data-act="tour-open">دیدن دوباره‌ی راهنمای آغازین</button>'+
      '<button class="btn wide" data-act="replay-intro">نمایش دوباره‌ی معرفی آغازین</button>'+
      '<button class="btn danger wide" data-act="reset">پاک کردن همه‌ی پیشرفت</button>'+
@@ -1304,7 +1315,7 @@ function goBack(){
    دکمه‌ی بکِ گوشی آن را برمی‌دارد و اپ به‌جای بسته شدن یک صفحه عقب می‌رود. در صفحه‌ی خانه نگهبانی نیست و بک اپ را می‌بندد. */
 var guard=false, skipPop=false;
 function syncGuard(){
-  var need = V.name!=='home' || !$('dlg').hidden || !$('tour').hidden;
+  var need = V.name!=='home' || !$('dlg').hidden || !$('tour').hidden || !$('news').hidden;
   try{
     if(need && !guard){ history.pushState({mq:1}, ''); guard=true; }
     else if(!need && guard){ guard=false; skipPop=true; history.back(); }
@@ -1313,7 +1324,7 @@ function syncGuard(){
 window.addEventListener('popstate', function(){
   if(skipPop){ skipPop=false; return; }
   guard=false;
-  if(!$('dlg').hidden) closeDlg(); else if(!$('tour').hidden){ if(TOUR_I>0) tourStep(-1); else tourClose(false); } else if(V.name!=='home') goBack();
+  if(!$('news').hidden) newsClose(); else if(!$('dlg').hidden) closeDlg(); else if(!$('tour').hidden){ if(TOUR_I>0) tourStep(-1); else tourClose(false); } else if(V.name!=='home') goBack();
   syncGuard();
 });
 
@@ -1409,14 +1420,11 @@ document.addEventListener('click', function(ev){
     case 'install':
       if(window.MQ_install){ try{ window.MQ_install.prompt(); }catch(e){} window.MQ_install=null; S.andHint=1; save(); track('install_hint',{result:'accepted', os:'android'}); render(); }
       break;
-    case 'do-update': S.needUpdate=0; save(); location.reload(); break;
-    case 'check-update':
-      var am=$('amsg');
-      if(!(window.MQ_SW && MQ_SW.reg)){ if(am) am.textContent='بررسی نسخه در این حالت ممکن نیست.'; break; }
-      if(am) am.textContent='در حال بررسی…';
-      MQ_SW.reg.update().then(function(){ setTimeout(function(){ var m=$('amsg'); if(m && !S.needUpdate) m.textContent='شما آخرین نسخه را دارید.'; }, 1500); }, function(){ var m=$('amsg'); if(m) m.textContent='بررسی نشد. اینترنت را بررسی کنید.'; });
-      checkForced();
-      break;
+    case 'do-update': doUpdate(); break;
+    case 'check-update': checkUpdate(); break;
+    case 'news-ok': newsClose(); break;
+    case 'news-update': newsClose(); doUpdate(); break;
+    case 'news-last': newsShowLast(); break;
     case 'dlg-no': closeDlg(); break;
     case 'dlg-yes': if(dlgYes) dlgYes(); break;
   }
@@ -1438,7 +1446,7 @@ try{
   /* شرط: راهنما قبلاً دیده نشده و کاربر هنوز هیچ سوالی جواب نداده است (یعنی تازه‌وارد است، حتی اگر صفحه‌ی ورود را قبلاً دیده باشد) */
   if(QS.length && !tipSeen('music-quiz-tour-v1') && !Object.keys(S.ans).length && !S.hist.length && !S.exam){
     /* تا رفتن صفحه‌ی ورود و نشستن صفحه‌ی خانه صبر می‌کنیم تا جای هر بخش درست اندازه گرفته شود */
-    var tw=setInterval(function(){ var sp0=$('splash'); if(!sp0 || sp0.classList.contains('hide')){ clearInterval(tw); setTimeout(function(){ if(V.name==='home' && $('dlg').hidden) tourOpen(); }, 1700); } }, 200);
+    var tw=setInterval(function(){ var sp0=$('splash'); if(!sp0 || sp0.classList.contains('hide')){ clearInterval(tw); setTimeout(function(){ if(V.name==='home' && $('dlg').hidden && $('news').hidden) tourOpen(); }, 1700); } }, 200);
   }
 }catch(e){}
 (function(){
@@ -1513,6 +1521,105 @@ window.MQ_onUpdate=function(){
   toast('نسخه‌ی جدید آماده است', 5000);
 };
 if(window.MQ_SW && MQ_SW.update) window.MQ_onUpdate();
+
+/* ── تازه‌های نسخه ──
+   اپ از بانک سوال یک «امضا» نگه می‌دارد (شناسه و خلاصه‌ی هر سوال). هر بار که اپ باز می‌شود بانک تازه
+   با امضای قبلی مقایسه می‌شود: سوال تازه، سوال اصلاح‌شده و سوال حذف‌شده در هر بخش خودکار پیدا می‌شود.
+   خبرهای دیگر (مثل قابلیت تازه) از فهرست updates در questions.js می‌آید. */
+var SIG_KEY='music-quiz-sig-v1', NOTES=BANK.updates||[];
+function hstr(t){ var h=5381; for(var i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return (h>>>0).toString(36); }
+function qSig(q){ return hstr(JSON.stringify([q.q,q.options,q.answer,q.notation||0,q.image||0,q.audio||0,q.explain||0])); }
+function bankMap(list){ var m={}; list.forEach(function(q){ m[q.id]=[q.cat,qSig(q)]; }); return m; }
+function bankDiff(oldM, list){
+  var by={}, any=false, gone=0, here={};
+  list.forEach(function(q){
+    var o=oldM[q.id], k=!o?'add':(o[1]!==qSig(q)?'fix':null); here[q.id]=1;
+    if(k){ any=true; by[q.cat]=by[q.cat]||{add:0,fix:0}; by[q.cat][k]++; }
+  });
+  Object.keys(oldM).forEach(function(id){ if(!here[id]){ gone++; any=true; } });
+  return {by:by, gone:gone, any:any};
+}
+function loadSig(){ try{ return JSON.parse(localStorage.getItem(SIG_KEY)||'null'); }catch(e){ return null; } }
+function saveSig(){ if(window.MQ_WIPING) return; try{ localStorage.setItem(SIG_KEY, JSON.stringify(bankMap(QS))); }catch(e){} }
+function noteMax(list){ return (list||[]).reduce(function(m,u){ return Math.max(m, +u.id||0); }, 0); }
+function newsHTML(d, notes, secs){
+  var h='', titles={}; (secs||SECS).forEach(function(x){ titles[x.id]=x.title; });
+  if(d && d.any){
+    var li=[];
+    (secs||SECS).forEach(function(x){ var c=d.by[x.id]; if(!c) return;
+      var parts=[]; if(c.add) parts.push(fa(c.add)+' سوال تازه'); if(c.fix) parts.push(fa(c.fix)+' سوال اصلاح‌شده');
+      li.push('<li><b>'+esc(x.title)+'</b>: '+parts.join('، ')+'</li>'); });
+    Object.keys(d.by).forEach(function(k){ if(titles[k]) return; var c=d.by[k]; li.push('<li><b>بخش تازه</b>: '+fa(c.add+c.fix)+' سوال</li>'); });
+    if(d.gone) li.push('<li>'+fa(d.gone)+' سوال حذف شد.</li>');
+    h+='<p class="note">سوال‌ها:</p><ul>'+li.join('')+'</ul>';
+  }
+  (notes||[]).forEach(function(u){
+    h+=(u.date?'<p class="when num">'+esc(u.date)+'</p>':'')+(u.title?'<p><b>'+esc(u.title)+'</b></p>':'')+
+       '<ul>'+(u.items||[]).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>';
+  });
+  return h;
+}
+function newsOpen(title, body, btns){
+  $('newsT').textContent=title; $('newsB').innerHTML=body;
+  $('newsBtns').innerHTML=btns.map(function(b){ return '<button class="btn'+(b[2]?' '+b[2]:'')+'" data-act="'+b[0]+'">'+b[1]+'</button>'; }).join('');
+  $('news').hidden=false; try{ $('newsBtns').lastChild.focus(); }catch(e){} syncGuard();
+}
+function newsClose(){ $('news').hidden=true; syncGuard(); }
+function newsShowLast(){
+  var L=S.lastNews; if(!L) return;
+  newsOpen('تازه‌های آخرین به‌روزرسانی', newsHTML(L.d, NOTES.filter(function(u){ return (L.notes||[]).indexOf(u.id)>=0; })) || '<p class="note">چیز تازه‌ای ثبت نشده است.</p>', [['news-ok','باشه','primary']]);
+}
+/* هنگام باز شدن اپ */
+(function(){
+  try{
+    if(!QS.length) return;
+    var old=loadSig(), seen=+S.seenNote||0, notes=NOTES.filter(function(u){ return u.id>seen; }).sort(function(a,b){ return b.id-a.id; });
+    var veteran=Object.keys(S.ans).length || S.hist.length || Object.keys(S.star).length;
+    var d=old?bankDiff(old, QS):null;
+    var show=(d && d.any) || (notes.length && (old || veteran));
+    S.seenNote=Math.max(seen, noteMax(NOTES)); saveSig();
+    if(!show){ save(); return; }
+    S.lastNews={d:(d && d.any)?d:null, notes:notes.map(function(u){ return u.id; }), t:Date.now()}; save();
+    track('whats_new',{added:d?Object.keys(d.by).reduce(function(m,k){ return m+d.by[k].add; },0):0});
+    var tw=setInterval(function(){
+      var sp0=$('splash'); if(sp0 && !sp0.classList.contains('hide')) return;
+      clearInterval(tw);
+      setTimeout(function wait(){
+        if(!$('dlg').hidden || !$('tour').hidden){ setTimeout(wait, 1500); return; }
+        newsOpen('تازه‌های این نسخه', newsHTML(S.lastNews.d, notes), [['news-ok','باشه','primary']]);
+      }, 900);
+    }, 200);
+  }catch(e){}
+})();
+/* دکمه‌ی «بررسی به‌روزرسانی» در تنظیمات: نسخه‌ی روی سایت را می‌خواند و می‌گوید چه چیزی تازه است */
+function checkUpdate(){
+  var msg=function(t){ var m=$('amsg'); if(m) m.textContent=t; };
+  if(navigator.onLine===false){ msg('اینترنت وصل نیست. وقتی وصل شدید دوباره امتحان کنید.'); return; }
+  msg('در حال بررسی…');
+  try{ if(window.MQ_SW && MQ_SW.reg) MQ_SW.reg.update(); }catch(e){}
+  checkForced();
+  var t=Date.now();
+  Promise.all([
+    fetch('questions.js?t='+t, {cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.text(); }),
+    fetch('version.json?t='+t, {cache:'no-store'}).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; })
+  ]).then(function(res){
+    var w={}; (new Function('window', res[0]))(w);
+    var nb=w.QUESTION_BANK; if(!nb || !nb.questions) throw 0;
+    var d=bankDiff(bankMap(QS), nb.questions), mine=noteMax(NOTES), notes=(nb.updates||[]).filter(function(u){ return u.id>mine; }).sort(function(a,b){ return b.id-a.id; });
+    var app=(+res[1].build||0)>APP_BUILD;
+    track('update_check',{found:(d.any||notes.length||app)?1:0});
+    if(!d.any && !notes.length && !app){ msg('شما آخرین نسخه را دارید.'); return; }
+    msg('');
+    var body=newsHTML(d.any?d:null, notes, nb.sections)+(app && !notes.length?'<p>خود اپ هم بهتر شده است.</p>':'');
+    newsOpen('نسخه‌ی جدید آماده است', body+'<p class="note">با به‌روزرسانی، پیشرفت و جواب‌های شما سر جایش می‌ماند.</p>', [['news-ok','بعداً'],['news-update','به‌روزرسانی','primary']]);
+  }).catch(function(){ msg('بررسی نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.'); });
+}
+function doUpdate(){
+  S.needUpdate=0; save();
+  var go2=function(){ location.reload(); };
+  try{ if(window.MQ_SW && MQ_SW.reg){ MQ_SW.reg.update().then(function(){ setTimeout(go2, 900); }, go2); return; } }catch(e){}
+  go2();
+}
 window.MQ_onInstallable=function(){ if(V.name==='home'||V.name==='settings') render(); };
 /* به‌روزرسانی اجباری: اگر version.json روی هاست بگوید این شماره‌ی ساخت دیگر مجاز نیست، تا به‌روزرسانی جلوی کار گرفته می‌شود.
    بدون اینترنت این بررسی انجام نمی‌شود و اپ با همان نسخه کار می‌کند. */
