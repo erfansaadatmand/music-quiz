@@ -355,7 +355,7 @@ window.MQ_SW={done:0,total:0,first:false,on:false};
 .bm{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:50%;border:0;background:none;color:var(--muted)}
 .bm svg{width:22px;height:22px;fill:none}
 .bm:active{background:var(--accent-soft)}
-.bm.on{color:var(--warn)}
+.bm.on{color:var(--accent)}
 .bm.on svg{fill:currentColor}
 .staff{display:block;max-width:100%;height:auto;direction:ltr}
 .staffbox{display:flex;justify-content:center;overflow-x:auto;padding:2px 0}
@@ -603,6 +603,30 @@ button.card{flex-direction:row;align-items:center}
 .tchips .btn{border-radius:999px}.tchips .btn.on{background:var(--accent-soft);color:var(--accent);border:1.5px solid var(--accent)}
 .accn{color:var(--accent)}
 #sheetT:empty,#sheetBtns:empty{display:none}
+.chev{width:20px;height:20px;flex:none;color:var(--muted)}.hb .chev{color:inherit;opacity:.6}
+.hnotes{position:absolute;left:10px;top:6px;width:140px;height:70px;inset:auto;opacity:.16}
+.shero>.hnotes{position:absolute;inset:auto;left:10px;top:6px}
+.shero:not(.c)>.hnotes{top:0;width:96px;height:36px}
+.rstage{position:relative;width:100px;height:100px;flex:none;display:block}.rstage svg{display:block}
+.rstage .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.rstage small{font-size:11px;opacity:.85}.rstage b{font-size:30px;font-weight:800}
+.sh-c b{font-size:15px}.sh-tiles div{min-width:0;flex:1;padding:5px 10px}.sh-tiles{max-width:250px}
+.lvup{display:flex;align-items:center;gap:12px;background:var(--good-soft);color:var(--good);border-radius:16px;padding:14px 16px}
+.lvup .lk{width:44px;height:44px;border-radius:50%;flex:none;background:var(--good);color:#fff;display:grid;place-items:center}.lvup .lk svg{width:24px;height:24px}.lvup b{font-size:16px}.lvup .num{font-size:13px;color:var(--ink)}
+.lvnote{text-align:center;font-size:13px;color:var(--muted)}
+.acard{gap:8px}.acard .qtext{margin:0}.acard .chip{align-self:flex-start}
+.ans{display:flex;align-items:center;gap:8px;border-radius:12px;padding:9px 12px;font-size:14px}.ans svg{width:18px;height:18px;flex:none}
+.ans.ok{background:var(--good-soft);color:var(--good)}.ans.no{background:var(--bad-soft);color:var(--bad)}
+.hrow{align-items:center}.hrow .tst{width:40px;height:40px}
+b.okc{color:var(--good)}b.bad{color:var(--bad)}.row .sub b{font-weight:700}
+.srg{padding:12px 14px 8px;gap:4px}.srh{display:flex;align-items:center;justify-content:space-between}.srh b{font-size:15px}
+.list.flat{border:0;border-radius:0;background:none}.list.flat details.rev{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}
+.srmore{display:inline-flex;align-items:center;gap:2px;padding:8px 0;font-size:13px}.srmore .chev{width:16px;height:16px;color:currentColor}
+.srother{display:flex;align-items:center;gap:8px;width:100%;padding:14px 16px;border:1.5px dashed var(--line);border-radius:16px;background:none;color:var(--muted);font:inherit;font-size:13px;text-align:right}.srother span{flex:1}
+.sr-topic.g{background:linear-gradient(135deg,#1f3fa6,#4a62d8);color:#fff;border-radius:18px}.sr-topic.g .btn{background:#fff;color:#1f3fa6;border:0;font-weight:700}
+.card.c{text-align:center;align-items:center}
+.qtag{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.sbox .g{background:var(--good-soft)}.sbox .g b{color:var(--good)}
+
 .ldmore{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;font-size:12px;color:var(--muted)}
 .ldmore .spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--accent-soft);border-top-color:var(--accent);animation:spin .8s linear infinite;opacity:0;transition:opacity .2s}
 .ldmore.on .spin{opacity:1}
@@ -657,7 +681,7 @@ var EXAM = BANK.exam || {minutes:60, blocks:[{title:'', total:40, parts:EXAM_CAT
 var EXAM_MIN = EXAM.minutes || 60, EXAM_TOTAL = EXAM.blocks.reduce(function(a,b){return a+b.total;},0);
 var KEYS = ['۱','۲','۳','۴','۵','۶'];
 /* شماره‌ی ساخت اپ. با هر انتشار یکی بالا ببرید؛ version.json روی هاست می‌گوید کمترین شماره‌ی مجاز چند است. */
-var APP_BUILD = 9, APP_VERSION = window.MQ_VER || '۱٫۳';
+var APP_BUILD = 10, APP_VERSION = window.MQ_VER || '۱٫۳';
 var $ = function(id){ return document.getElementById(id); };
 function fa(n,d){ return Number(n).toLocaleString('fa-IR',{maximumFractionDigits:d||0}); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -695,7 +719,8 @@ function pathInfo(cat){
   return {stage:0, stages:m, ids:[]};
 }
 function toneOf(p){ return p==null?'none':p>=70?'good':p>=50?'warn':'bad'; }
-function record(id, correct, pick){ if(QBY[id] && !(V.name==='exam' && S.exam && S.exam.kind==='full')) S.lastCat=QBY[id].cat; var a=S.ans[id]||{n:0}; a.n++; a.c=!!correct; if(pick!=null) a.p=pick; S.ans[id]=a; if(QBY[id] && S.due){ if(!correct) S.due[id]=(S.rc[QBY[id].cat]||0)+2; else delete S.due[id]; if(S.lastCat===QBY[id].cat) S.lastT=dTopic(QBY[id]); } track('question_answer',{qid:id, section:QBY[id]?QBY[id].cat:'', correct:correct?1:0}); }
+function record(id, correct, pick){ if(QBY[id] && !(V.name==='exam' && S.exam && S.exam.kind==='full')) S.lastCat=QBY[id].cat; var a=S.ans[id]||{n:0}, was=S.ans[id]?!!S.ans[id].c:null; a.n++; a.c=!!correct; a.t=Date.now(); if(pick!=null) a.p=pick; S.ans[id]=a;
+  if(QBY[id]){ S.fix=S.fix||{}; var rc0=(S.rc&&S.rc[QBY[id].cat])||0; if(!correct) delete S.fix[id]; else if(was===false) S.fix[id]=rc0; else if(S.fix[id]!=null && rc0>=S.fix[id]+2) delete S.fix[id]; } if(QBY[id] && S.due){ if(!correct) S.due[id]=(S.rc[QBY[id].cat]||0)+2; else delete S.due[id]; if(S.lastCat===QBY[id].cat) S.lastT=dTopic(QBY[id]); } track('question_answer',{qid:id, section:QBY[id]?QBY[id].cat:'', correct:correct?1:0}); }
 
 /* ── آمار ناشناس استفاده (Google Analytics 4 / Firebase) ──
    فقط وقتی کار می‌کند که analyticsId در questions.js پر شده باشد و کاربر در تنظیمات خاموشش نکرده باشد.
@@ -992,7 +1017,8 @@ function render(){
   if(V.name==='home'){ setBar('آزمون موسیقی', false, true); html=homeView(); }
   else if(V.name==='section'){ setBar(SBY[V.cat].title, true); html=sectionView(V.cat); }
   else if(V.name==='practice'){ setBar(P.title, true); html=P.mode==='learn'?learnView():practiceView(); }
-  else if(V.name==='pdone'){ setBar(P.mode==='learn'?SBY[P.cat].title+' · دور تمام شد':P.title, true); html=P.mode==='learn'?learnDone():practiceDone(); }
+  else if(V.name==='pdone'){ setBar(P.mode==='learn'?SBY[P.cat].title+' · دور تمام شد':P.title, true); html=P.mode==='learn'?learnDone():P.mode==='set'?setDone():practiceDone(); }
+  else if(V.name==='answers'){ setBar('جواب و توضیح غلط‌ها', true); html=answersView(); }
   else if(V.name==='review'){ setBar('مرور', false, true); html=reviewView(); }
   else if(V.name==='browse'){ setBar(V.topic?V.topic:'سؤال‌های '+SBY[V.cat].title, true); html=browseView(); }
   else if(V.name==='exam'){ setBar(S.exam.title, true); html=examView(); }
@@ -1000,7 +1026,7 @@ function render(){
   else if(V.name==='history'){ setBar('سابقه', false, true); html=historyView(); }
   else if(V.name==='settings'){ setBar('تنظیمات', true); html=settingsView(); }
   else if(V.name==='search'){ setBar(V.scope?'جستجو در '+SBY[V.scope].title:'جستجو', true); html=searchView(); }
-  document.body.classList.toggle('hero', (V.name==='section' && !SBY[V.cat].audio) || (V.name==='pdone' && P && P.mode==='learn'));
+  document.body.classList.toggle('hero', (V.name==='section' && !SBY[V.cat].audio) || (V.name==='pdone' && P && (P.mode==='learn'||P.mode==='set')));
   $('view').innerHTML=html; moreWatch();
   var tabsOn=['home','review','history','section','browse'].indexOf(V.name)>=0, cur=V.name==='review'?'review':V.name==='history'?'history':(V.name==='browse'&&V.from==='review')?'review':'home';
   $('tabs').classList.toggle('off', !tabsOn); document.body.classList.toggle('has-tabs', tabsOn);
@@ -1071,7 +1097,9 @@ function buildRound(cat, topic){
   while(fresh.length<pl.nNew){ var g=by[keys[k%keys.length]]; if(g.length) fresh.push(g.shift()); k++; if(k>5000) break; }
   var dueIds={}; pl.due.forEach(function(q){ dueIds[q.id]=1; });
   var rev=shuffle(pl.due).concat(shuffle(pl.wrong.filter(function(q){ return !dueIds[q.id]; }))).slice(0, pl.nRev);
-  var oks=shuffle(pl.okq); oks.sort(function(a,b){ return seenCount(a.id)-seenCount(b.id); }); oks=oks.slice(0, pl.nOk);
+  var rc=S.rc[cat]||0, fx=S.fix||{}, fd=function(q){ return fx[q.id]!=null && rc>=fx[q.id]+2 ? 1 : 0; };
+  /* سؤالی که تازه از غلط درآمده، چند دور بعد یک بار دیگر به‌عنوان مرور می‌آید تا جا بیفتد */
+  var oks=shuffle(pl.okq); oks.sort(function(a,b){ return fd(b)-fd(a) || seenCount(a.id)-seenCount(b.id); }); oks=oks.slice(0, pl.nOk);
   var isNew={}, wasW={}; fresh.forEach(function(q){ isNew[q.id]=1; }); rev.forEach(function(q){ wasW[q.id]=1; });
   /* مرورها جای تصادفی در میان سؤال‌های تازه می‌گیرند تا موضوع‌ها پشت هم نیایند */
   var ids=fresh.map(function(q){return q.id;});
@@ -1090,53 +1118,58 @@ function startLearn(cat, topic, fresh){
   else { var b=buildRound(cat, topic||null); ids=b.ids; isNew=b.isNew; wasW=b.wasW; topic=topic||null; }
   if(!ids.length){ go('section',{cat:cat}); return; }
   var i=0; while(i<ids.length-1 && done[i]!=null) i++;
-  P={cat:cat, from:'section', mode:'learn', topic:topic, title:SBY[cat].title+(topic?' · '+topic:' · ادامه‌ی یادگیری'), ids:ids, i:i, done:done, ok:ok, missed:missed, isNew:isNew, wasW:wasW, stage:0, stages:0};
+  var lv0=(r && !fresh && r.lv0)||stageOf(cat).n;
+  P={lv0:lv0, cat:cat, from:'section', mode:'learn', topic:topic, title:SBY[cat].title+(topic?' · '+topic:' · ادامه‌ی یادگیری'), ids:ids, i:i, done:done, ok:ok, missed:missed, isNew:isNew, wasW:wasW, stage:0, stages:0};
   learnSave(); go('practice');
 }
-function learnSave(){ if(!P || P.mode!=='learn') return; S.rnd[P.cat]={ids:P.ids, done:P.done, ok:P.ok, missed:P.missed, isNew:P.isNew, wasW:P.wasW, topic:P.topic, t:Date.now()}; save(); }
+function learnSave(){ if(!P || P.mode!=='learn') return; S.rnd[P.cat]={ids:P.ids, done:P.done, ok:P.ok, missed:P.missed, isNew:P.isNew, wasW:P.wasW, topic:P.topic, lv0:P.lv0, t:Date.now()}; save(); }
 function learnFinish(){ S.rc[P.cat]=(S.rc[P.cat]||0)+1; delete S.rnd[P.cat]; save(); go('pdone'); }
 function segsHtml(ids, done, cur){
   return '<div class="segs" aria-hidden="true">'+ids.map(function(id,k){ var d=done[k], c=d!=null?(d===QBY[id].answer?'g':'r'):(k===cur?'c':''); return '<i class="'+c+'"></i>'; }).join('')+'</div>';
 }
 function learnView(){
   var q=QBY[P.ids[P.i]], pick=P.done[P.i], done=pick!=null, n=P.ids.length, last=P.i===n-1, ok=done && pick===q.answer, ww=(P.wasW||{})[q.id] || (!P.wasW && !P.isNew[q.id]);
-  var h='<div class="qcard"><div class="lhead"><b class="num" style="flex:1">سؤال '+fa(P.i+1)+' از '+fa(n)+'</b>'+starBtn(q.id)+'</div>'+segsHtml(P.ids, P.done, P.i);
-  h+='<div class="chips"><span class="chip">'+esc(q.topic||OTHER)+'</span>'+(P.isNew[q.id]?'<span class="chip new">سؤال تازه</span>':ww?'<span class="chip rev">مرور غلط</span>':'<span class="chip">مرور</span>')+'</div>';
+  var SET=P.mode==='set', R0=SET?setRounds():0;
+  var hd=SET ? (R0>1?'دور '+fa(P.r+1)+' از '+fa(R0)+' · ':'')+'سؤال '+fa(P.i+1)+' از '+fa(n) : 'مرحله‌ی '+fa(stageOf(P.cat).n)+' · سؤال '+fa(P.i+1)+' از '+fa(n);
+  if(SET) ww=!!P.wasW[q.id];
+  var h='<div class="qcard"><div class="lhead"><b class="num" style="flex:1">'+hd+'</b>'+starBtn(q.id)+'</div>'+segsHtml(P.ids, P.done, P.i);
+  h+='<div class="chips"><span class="chip">'+esc(q.topic||OTHER)+'</span>'+(SET?(P.kind==='bad'?'<span class="chip rev">غلط</span>':'<span class="chip">نشان‌شده</span>'):P.isNew[q.id]?'<span class="chip new">سؤال تازه</span>':ww?'<span class="chip rev">مرور غلط</span>':'<span class="chip">مرور</span>')+'</div>';
   if(q.audio) h+=playBtn(q.id);
   P.ord=P.ord||{}; if(!P.ord[P.i]) P.ord[P.i]=optOrder(q);
   h+=qBody(q)+optsHtml(q, done?pick:null, done, P.ord[P.i], true);
   if(done){
     if(q.explain) h+='<div class="explain info"><b>توضیح:</b> '+esc(q.explain)+'</div>';
-    if(!ok) h+='<p class="note">این سؤال چند دور بعد دوباره می‌آید.</p>';
+    if(!ok) h+='<p class="note">'+(SET?(ww?'این سؤال در غلط‌ها می‌ماند و دفعه‌ی بعد دوباره می‌آید.':'این سؤال به غلط‌ها رفت.'):'این سؤال چند دور بعد دوباره می‌آید.')+'</p>';
     else if(ww) h+='<div class="ok-note">درست جواب دادید. این سؤال از غلط‌ها برداشته شد.</div>';
-    h+='<button class="btn primary wide big" data-act="next">'+(last?'پایان دور':'سؤال بعدی')+'</button>';
+    h+='<button class="btn primary wide big" data-act="next">'+(last?(SET&&R0<2?'پایان':'پایان دور'):'سؤال بعدی')+'</button>';
   } else {
     h+='<p class="note">گزینه را بزنید. درست یا غلط بودنش همان لحظه نشان داده می‌شود. جواب‌ها همان لحظه ذخیره می‌شوند.</p>';
   }
   h+='<div class="note num qfoot"><span></span>'+qCodeLine(q)+'</div></div><div id="amsg" class="note" aria-live="polite"></div>';
   return h;
 }
-var NOTES_BG='<svg class="hnotes" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" stroke-width="1.4" aria-hidden="true"><path d="M0 70h400M0 84h400M0 98h400M0 112h400M0 126h400" stroke-opacity=".5"/><g fill="#fff"><ellipse cx="70" cy="128" rx="9" ry="6.5" transform="rotate(-20 70 128)"/><ellipse cx="102" cy="120" rx="9" ry="6.5" transform="rotate(-20 102 120)"/><ellipse cx="330" cy="58" rx="8" ry="6" transform="rotate(-20 330 58)"/></g><path d="M78 126V82l32-8v44M78 82l32-8" stroke-width="3"/><path d="M337 56V20c4 8 14 11 11 26" stroke-width="2.4"/></svg>';
+var NOTES_BG='<svg class="hnotes" viewBox="0 0 140 70" fill="none" stroke="#fff" stroke-width="1.4" aria-hidden="true"><path d="M0 18h140M0 28h140M0 38h140M0 48h140M0 58h140" stroke-opacity=".6"/><g fill="#fff"><ellipse cx="30" cy="57" rx="7" ry="5" transform="rotate(-20 30 57)"/><ellipse cx="58" cy="50" rx="7" ry="5" transform="rotate(-20 58 50)"/><ellipse cx="110" cy="36" rx="6.5" ry="4.6" transform="rotate(-20 110 36)"/></g><path d="M36 55V20l28-7v36M36 20l28-7" stroke-width="3"/><path d="M116 34V6c3 6 11 9 9 20" stroke-width="2.2"/></svg>';
 var BIGPLAY='<span class="ico g big">'+'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6.5v11L7.5 12z"/></svg>'+'</span>';
-var CHEV='<span class="chev" aria-hidden="true">‹</span>';
+var CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>';
 function learnDone(){
   var cat=P.cat, n=P.ids.length, ok=P.ok, wrong=P.missed.length, learned=0, by={}, order=[], cnt={};
   P.ids.forEach(function(id,k){ var q=QBY[id], right=P.done[k]===q.answer; if(right && P.isNew[id]) learned++;
     var t=q.topic||OTHER; if(!by[t]){ by[t]={ok:0,bad:0,d:''}; order.push(t); } if(right) by[t].ok++; else by[t].bad++; by[t].d+='<i class="'+(right?'':'r')+'"></i>';
     var dt=dTopic(q); cnt[dt]=(cnt[dt]||0)+1; });
   var ttl=ok>=8?'آفرین، خوب پیش رفتید':ok>=5?'دور خوبی بود':'این دور سخت بود';
-  var nNew=P.ids.filter(function(id){ return P.isNew[id]; }).length, sub=(learned?fa(learned)+' سؤال تازه یاد گرفتید':nNew?fa(nNew)+' سؤال تازه دیدید':'سؤال تازه‌ای در این دور نبود')+' · '+(wrong?fa(wrong)+' غلط چند دور بعد برمی‌گردند':'بدون غلط');
+  var nNew=P.ids.filter(function(id){ return P.isNew[id]; }).length, sub=(learned?fa(learned)+' سؤال تازه را درست جواب دادید':nNew?fa(nNew)+' سؤال تازه دیدید':'سؤال تازه‌ای در این دور نبود')+' · '+(wrong?fa(wrong)+' غلط چند دور بعد برمی‌گردند':'بدون غلط');
   var h='<div class="shero c">'+NOTES_BG+ringL(ok/n*100,'از '+fa(n)+' درست',fa(ok))+'<h2>'+ttl+'</h2><p class="num">'+sub+'</p></div>';
   order.sort(function(a,b){ return (by[b].ok+by[b].bad)-(by[a].ok+by[a].bad); });
   h+='<div class="card list2">'+order.map(function(t){ return '<div class="lrow"><span class="name">'+esc(t)+'</span><span class="tdots">'+by[t].d+'</span></div>'; }).join('')+'</div>';
   var worst=order.slice().sort(function(a,b){ return by[b].bad-by[a].bad; })[0];
   var main=Object.keys(cnt).filter(function(t){ return t!==OTHER; }).sort(function(a,b){ return cnt[b]-cnt[a]; })[0];
   if(worst && by[worst].bad>=3 && !P.topic && bigSet(cat)[worst]) h+='<p class="note">بیشتر غلط‌ها از «'+esc(worst)+'» بود. اگر بخواهید می‌توانید چند دور فقط همین موضوع را تمرین کنید. <button class="lnk" data-act="topic-learn" data-cat="'+cat+'" data-t="'+esc(worst)+'">تمرین '+esc(worst)+'</button></p>';
-  else if(main && bigSet(cat)[main]){ var x=statQs(poolOf(cat,main)), a=accOf(x); if(a!=null) h+='<div class="ok-note ic num">'+CHECK_SVG+'<span>درستی «'+esc(main)+'» به '+fa(a)+'٪ رسید.'+(x.unseen.length?' '+fa(x.unseen.length)+' سؤال تازه‌ی دیگر مانده.':' همه‌ی سؤال‌هایش را دیده‌اید.')+'</span></div>'; }
+
+  h+=stageNote(cat, P.lv0);
   var pl=planRound(cat, P.topic);
   if(pl.total) h+='<button class="btn primary wide big twol" data-act="learn-next" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>'+fa(ROUND)+'تای بعدی</b><small class="num">'+roundSub(pl)+'</small></button>';
   else h+='<div class="ok-note">'+(P.topic?'همه‌ی سؤال‌های این موضوع را دیدید و غلطی نمانده.':'همه‌ی سؤال‌های این بخش را دیدید و غلطی نمانده.')+'</div>';
-  if(wrong) h+='<button class="btn wide big" data-act="review-round">مرور '+fa(wrong)+' غلط همین دور</button>';
+  if(wrong) h+='<button class="btn wide big" data-act="see-missed">دیدن جواب و توضیح '+fa(wrong)+' غلط</button>';
   h+='<button class="lnk c" data-act="section" data-cat="'+cat+'">بازگشت به '+esc(SBY[cat].title)+'</button>';
   return h;
 }
@@ -1193,17 +1226,13 @@ function examCard(cat, st){
   var n=Math.min(10, st.total);
   return '<button class="card ct" data-act="ex-setup" data-cat="'+cat+'"><span class="ico yl">'+TIMER_SVG+'</span><div class="body"><b class="t">آزمون بخش</b><div class="s num">'+fa(n)+' سؤال · حدود '+fa(Math.round(n*1.5))+' دقیقه · موضوع و تعداد را خودتان انتخاب کنید</div></div>'+CHEV+'</button>';
 }
-function heroStats(st){
-  var acc=accOf(st);
-  return '<div class="sh-in">'+ringL(st.total?st.seen/st.total*100:0,'دیده‌شده')+'<div class="sh-t"><div class="num sh-c">'+fa(st.seen)+' از '+fa(st.total)+' سؤال</div><div class="sh-tiles"><div><small>درستی</small><b class="num">'+(acc==null?'—':fa(acc)+'٪')+'</b></div><div><small>غلط‌ها</small><b class="num">'+fa(st.wrong.length)+'</b></div></div></div></div>';
-}
 function sectionView(cat){
   var s=SBY[cat]; if(s.audio) return sectionViewOld(cat);
   var st=stat(cat), tps=dTopics(cat), big=tps.length>0, r=S.rnd[cat], fin=secDone(cat), h='<div class="shero">'+NOTES_BG;
   if(!st.seen && !r){
     var tn=topicNames(cat);
     h+='<div class="sh-in">'+ringL(0,'سؤال',fa(st.total),true)+'<div class="sh-t"><h2>به این بخش خوش آمدید</h2><p class="num">'+(tn?esc(tn)+'. ':'')+estTime(st.total)+' برای دیدن همه.</p></div></div>';
-  } else h+=heroStats(st);
+  } else h+=heroStats(st, cat);
   /* کارت اصلی داخل سربرگ */
   if(r){
     var an=Object.keys(r.done).length, nx=0; while(nx<r.ids.length-1 && r.done[nx]!=null) nx++;
@@ -1223,7 +1252,7 @@ function sectionView(cat){
   if(!big && st.seen){
     var left=st.unseen.length;
     h+='<div class="card"><div class="ct"><b class="t" style="flex:1">پیشرفت</b>'+(left?'<span class="s num">'+fa(left)+' سؤال تا دیدن همه‌ی بخش</span>':'<b class="okt">کامل</b>')+'</div>'+bar3(st)+
-      '<div class="pbox num"><div class="g"><b>'+fa(st.ok)+'</b><small>بلد</small></div><div class="r"><b>'+fa(st.wrong.length)+'</b><small>غلط</small></div><div><b>'+fa(left)+'</b><small>ندیده</small></div></div></div>';
+      '<div class="pbox num"><div class="g"><b>'+fa(st.ok)+'</b><small>درست</small></div><div class="r"><b>'+fa(st.wrong.length)+'</b><small>غلط</small></div><div><b>'+fa(left)+'</b><small>ندیده</small></div></div></div>';
     if(!fin) h+='<button class="card ct" data-act="browse" data-cat="'+cat+'"><span class="ico">'+BOOK_SVG+'</span><div class="body"><b class="t">سؤال‌های دیده‌شده</b><div class="s num">'+fa(st.seen)+' سؤال با جواب و توضیح، مثل جزوه</div></div>'+CHEV+'</button>';
   }
   if(big){
@@ -1232,8 +1261,7 @@ function sectionView(cat){
     h+='<div class="head"><h2>موضوع‌ها</h2><span class="note num">'+(st.seen?fa(nm)+' از '+fa(tps.length)+' مسلط':'هنوز شروع نشده')+'</span></div><div class="tlist">';
     h+=rows.map(function(t){ var x=stats[tps.indexOf(t)], a=accOf(x), on=here===t.name, ms=mastered(x);
       return '<button class="tcard'+(on?' here':'')+'" data-act="topic-sheet" data-cat="'+cat+'" data-t="'+esc(t.name)+'">'+tStatus(x)+'<span class="body"><span class="name">'+esc(t.name)+(ms?'<span class="mchip">مسلط</span>':'')+(on?'<span class="here-chip">اینجا بودید</span>':'')+'</span><span class="sub num">'+
-        (x.seen?fa(x.seen)+' از '+fa(x.total)+' دیده‌شده'+(x.wrong.length?' · <b class="bad">'+fa(x.wrong.length)+' غلط</b>':''):fa(x.total)+' سؤال · شروع‌نشده')+'</span>'+bar3(x)+'</span>'+
-        '<span class="pct num '+(a==null?'none':toneOf(a))+'">'+(a==null?'—':fa(a)+'٪')+'<small>درستی</small></span></button>'; }).join('');
+        (x.seen?fa(x.seen)+' از '+fa(x.total)+' دیده‌شده'+(x.ok?' · <b class="okc">'+fa(x.ok)+' درست</b>':'')+(x.wrong.length?' · <b class="bad">'+fa(x.wrong.length)+' غلط</b>':''):fa(x.total)+' سؤال · شروع‌نشده')+'</span>'+bar3(x)+'</span>'+CHEV+'</button>'; }).join('');
     if(!showAll) h+='<button class="tcard more" data-act="more-topics">'+fa(tps.length-3)+' موضوع دیگر</button>';
     h+='</div>';
   }
@@ -1245,7 +1273,7 @@ function sheetHead(icon, title, sub){
 function topicSheet(cat, t){
   var qs=poolOf(cat,t), x=statQs(qs), a=accOf(x), pl=planRound(cat,t), r=S.rnd[cat], nb=qs.filter(function(q){ return S.star[q.id]; }).length;
   var body=sheetHead(miniRing(x.total?x.seen/x.total*100:0), t, esc(SBY[cat].title)+' · '+fa(x.total)+' سؤال')+
-    '<div class="sbox num"><div><small>دیده‌شده</small><b>'+fa(x.seen)+' از '+fa(x.total)+'</b></div><div class="y"><small>درستی</small><b>'+(a==null?'—':fa(a)+'٪')+'</b></div><div class="r"><small>غلط‌ها</small><b>'+fa(x.wrong.length)+'</b></div></div>';
+    '<div class="sbox num"><div><small>دیده‌شده</small><b>'+fa(x.seen)+' از '+fa(x.total)+'</b></div><div class="g"><small>درست</small><b>'+fa(x.ok)+'</b></div><div class="r"><small>غلط</small><b>'+fa(x.wrong.length)+'</b></div></div>';
   if(r && r.topic!==t && pl.total) body+='<p class="note">یک دور نیمه‌تمام'+(r.topic?' از «'+esc(r.topic)+'»':'')+' دارید. شروع این موضوع آن را کنار می‌گذارد.</p>';
   body+= pl.total ? '<button class="btn primary wide big twol" data-act="sh-tlearn"><span class="pl">'+PLAYC_SVG+'</span><b>ادامه‌ی این موضوع</b><small class="num">'+fa(pl.total)+' سؤال · '+roundSub(pl)+'</small></button>'
                   : '<div class="ok-note">همه‌ی سؤال‌های این موضوع را دیده‌اید و غلطی نمانده.</div>';
@@ -1316,19 +1344,130 @@ function moreWatch(){
   Array.prototype.forEach.call(els, function(el){ moreObs.observe(el); });
 }
 
+/* ── مرحله‌ها: هر ۱۰ سؤال درست در بخش یک مرحله است. مرحله‌ی باز شده دیگر بسته نمی‌شود ── */
+function stageOf(cat){
+  var st=stat(cat), M=Math.max(1, Math.ceil(st.total/10)), comp=Math.min(M, Math.floor(st.ok/10)+1);
+  S.lvl=S.lvl||{}; var n=Math.max(S.lvl[cat]||1, comp); if(n!==S.lvl[cat]){ S.lvl[cat]=n; save(); }
+  var size=n<M?10:st.total-(M-1)*10, k=Math.max(0, Math.min(size, st.ok-(n-1)*10));
+  return {n:n, M:M, k:k, size:size, all:st.total>0 && st.ok>=st.total, st:st};
+}
+function ringStage(sg){
+  var r=38, C=2*Math.PI*r, p=sg.size?sg.k/sg.size*100:0;
+  return '<span class="rstage"><svg width="100" height="100" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="'+r+'" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="9"/>'+
+    (p>0?'<circle cx="50" cy="50" r="'+r+'" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(C*p/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 50 50)"/>':'')+
+    '</svg><span class="in"><small>مرحله‌ی</small><b class="num">'+fa(sg.n)+'</b><small class="num">از '+fa(sg.M)+'</small></span></span>';
+}
+function stageLine(sg){
+  if(sg.all) return 'همه‌ی مرحله‌ها تمام شد';
+  return fa(sg.k)+' از '+fa(sg.size)+(sg.n<sg.M?' تا مرحله‌ی '+fa(sg.n+1):' تا پایان آخرین مرحله');
+}
+function heroStats(st, cat){
+  var sg=stageOf(cat);
+  return '<div class="sh-in">'+ringStage(sg)+'<div class="sh-t"><div class="num sh-c"><b>'+stageLine(sg)+'</b></div><div class="sh-tiles num"><div><small>درست</small><b>'+fa(st.ok)+'</b></div><div><small>غلط</small><b>'+fa(st.wrong.length)+'</b></div><div><small>ندیده</small><b>'+fa(st.unseen.length)+'</b></div></div></div></div>';
+}
+var LOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 9.6-2"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
+function stageNote(cat, lv0){
+  var sg=stageOf(cat);
+  if(lv0 && sg.n>lv0) return '<div class="lvup"><span class="lk">'+LOCK_SVG+'</span><div><b>مرحله‌ی '+fa(sg.n)+' باز شد</b><div class="num">'+(sg.all?'همه‌ی مرحله‌ها تمام شد':stageLine(sg))+'</div></div></div>';
+  return '<div class="lvnote num"><b>مرحله‌ی '+fa(sg.n)+'</b><br>'+stageLine(sg)+'</div>';
+}
+
+/* ── تمرین غلط‌ها و تمرین نشان‌شده‌ها: کل مجموعه در دورهای ۱۰تایی ── */
+function setList(cat, kind, topic){
+  var qs=cat?(topic?poolOf(cat,topic):catQs(cat)):QS.filter(function(q){ return !SBY[q.cat].audio || kind==='star'; });
+  qs=qs.filter(function(q){ var a=S.ans[q.id]; return kind==='bad' ? (a && !a.c) : !!S.star[q.id]; });
+  qs=shuffle(qs); qs.sort(function(a,b){ return ((S.ans[a.id]||{}).t||0)-((S.ans[b.id]||{}).t||0); });
+  return qs.map(function(q){ return q.id; });
+}
+function setTitle(cat, kind, topic){ return (kind==='bad'?'غلط‌های ':'نشان‌شده‌های ')+(topic||(cat?SBY[cat].title:'همه‌ی بخش‌ها')); }
+function startSet(cat, kind, topic){
+  var set=setList(cat, kind, topic); if(!set.length) return;
+  var bk=(P && P.mode==='set' && (V.name==='pdone'||V.name==='practice'))?P.back:{name:V.name, cat:V.cat, filter:V.filter, topic:V.topic, from:V.from};
+  var wasW={}; set.forEach(function(id){ var a=S.ans[id]; if(a && !a.c) wasW[id]=1; });
+  P={wasW:wasW, cat:cat, mode:'set', kind:kind, topic:topic||null, set:set, r:0, ids:set.slice(0,ROUND), i:0, done:{}, ok:0, missed:[], fixed:0, isNew:{}, back:bk, title:setTitle(cat,kind,topic), stage:0, stages:0};
+  go('practice');
+}
+function setNextRound(){ P.r++; P.ids=P.set.slice(P.r*ROUND, P.r*ROUND+ROUND); P.i=0; P.done={}; P.ok=0; P.missed=[]; P.fixed=0; P.ord={}; go('practice'); }
+function setRounds(){ return Math.ceil(P.set.length/ROUND); }
+function setDone(){
+  var n=P.ids.length, ok=P.ok, wrong=P.missed.length, left=P.set.length-(P.r+1)*ROUND;
+  var ttl=ok===n?'همه درست':ok>=n*0.8?'آفرین، خوب پیش رفتید':ok>=n/2?'خوب بود':'این دور سخت بود';
+  var now=setList(P.cat, P.kind, P.topic).length;
+  var sub=P.kind==='bad' ? (fa(P.fixed)+' غلط درست شد · '+(now?fa(now)+' غلط مانده':'غلطی نمانده')) : (fa(now)+' سؤال نشان‌شده'+(setRounds()>1?' · دور '+fa(P.r+1)+' از '+fa(setRounds()):''));
+  var h='<div class="shero c">'+NOTES_BG+ringL(n?ok/n*100:0,'از '+fa(n)+' درست',fa(ok))+'<h2>'+ttl+'</h2><p class="num">'+sub+'</p></div>';
+  if(left>0) h+='<button class="btn primary wide big twol" data-act="set-next"><span class="pl">'+PLAYC_SVG+'</span><b class="num">'+(left>=ROUND?fa(ROUND)+'تای بعدی':fa(left)+'تای باقی‌مانده')+'</b><small class="num">'+fa(left)+' سؤال مانده</small></button>';
+  else if(P.kind==='bad' && !now){
+    h+='<div class="ok-note ic">'+CHECK_SVG+'<span>همه‌ی غلط‌ها'+(P.topic?'ی این موضوع':P.cat?'ی این بخش':'')+' را درست کردید.</span></div>';
+    if(P.cat && !SBY[P.cat].audio) h+='<button class="btn primary wide big" data-act="learn" data-cat="'+P.cat+'"><span class="pl">'+PLAYC_SVG+'</span>ادامه‌ی یادگیری</button>';
+  } else if(now){
+    if(setRounds()>1) h+='<div class="ok-note ic">'+CHECK_SVG+'<span class="num">همه‌ی '+fa(P.set.length)+' سؤال را یک بار دیدید.</span></div>';
+    h+='<button class="btn primary wide big" data-act="set-again"><span class="pl">'+PLAYC_SVG+'</span>'+(setRounds()>1?'از اول، درهم':'دوباره، درهم')+'</button>';
+  }
+  if(wrong) h+='<button class="btn wide big" data-act="see-missed">دیدن جواب و توضیح '+fa(wrong)+' غلط</button>';
+  h+='<button class="lnk c" data-act="set-back">بازگشت به '+(P.kind==='bad'?'غلط‌ها':'نشان‌شده‌ها')+'</button>';
+  return h;
+}
+/* جواب و توضیح سؤال‌هایی که در همین دور غلط شد: فقط خواندن؛ خود سؤال‌ها چند دور بعد دوباره می‌آیند */
+function answersView(){
+  var ids=V.ids||[];
+  var h='<p class="note">این سؤال‌ها در غلط‌ها می‌مانند و چند دور بعد دوباره پرسیده می‌شوند. الان فقط جواب و توضیح را بخوانید.</p>';
+  h+=ids.map(function(id){ var q=QBY[id], a=S.ans[id]||{};
+    return '<div class="card acard"><span class="chip">'+esc(q.topic||OTHER)+'</span><p class="qtext">'+esc(q.q)+'</p>'+qExtra(q,1)+
+      (a.p!=null && a.p!==q.answer?'<div class="ans no">'+XC_SVG+'<span>جواب شما: '+optText(q,a.p)+'</span></div>':'')+
+      '<div class="ans ok">'+CHECK_SVG+'<span>جواب درست: <b>'+optText(q,q.answer)+'</b></span></div>'+
+      (q.explain?'<div class="explain info"><b>توضیح:</b> '+esc(q.explain)+'</div>':'')+
+      '<div style="display:flex;align-items:center;gap:4px">'+starBtn(q.id)+'<span class="sp" style="flex:1"></span>'+qCodeLine(q)+'</div></div>'; }).join('');
+  return h+'<button class="btn primary wide big" data-act="back">برگشت</button>';
+}
 function sectionRow(s){
-  var st=stat(s.id), acc=accOf(st), here=S.lastCat===s.id, tn=hasTopics(s.id)?topicsOf(s.id).length:0;
-  var sub = st.started ? fa(st.seen)+' از '+fa(st.total)+' دیده‌شده' : fa(st.total)+' سوال'+(tn?' · '+fa(tn)+' موضوع':'');
-  return '<button class="row'+(here?' here':'')+'" data-act="section" data-cat="'+s.id+'"><div class="body">'+
-    '<div class="name">'+esc(s.title)+(here?'<span class="here-chip">اینجا بودید</span>':'')+'</div>'+
-    '<div class="sub num">'+sub+'</div>'+bar3(st)+'</div>'+
-    '<span class="pct num '+(acc==null?'none':toneOf(acc))+'">'+(acc==null?'—':fa(acc)+'٪<small>درستی</small>')+'</span></button>';
+  var st=stat(s.id), here=S.lastCat===s.id, tn=hasTopics(s.id)?dTopics(s.id).length:0;
+  var sub = st.started ? fa(st.seen)+' از '+fa(st.total)+' دیده‌شده'+(st.ok?' · <b class="okc">'+fa(st.ok)+' درست</b>':'')+(st.wrong.length?' · <b class="bad">'+fa(st.wrong.length)+' غلط</b>':'') : fa(st.total)+' سؤال'+(tn?' · '+fa(tn)+' موضوع':'');
+  return '<button class="row hrow'+(here?' here':'')+'" data-act="section" data-cat="'+s.id+'">'+tStatus(st)+'<div class="body">'+
+    '<div class="name">'+esc(s.title)+(mastered(st)?'<span class="mchip">مسلط</span>':'')+(here?'<span class="here-chip">اینجا بودید</span>':'')+'</div>'+
+    '<div class="sub num">'+sub+'</div>'+bar3(st)+'</div>'+CHEV+'</button>';
 }
 function earCard(s){
-  var st=stat(s.id), acc=accOf(st);
-  return '<button class="ear'+(S.lastCat===s.id?' here':'')+'" data-act="section" data-cat="'+s.id+'"><span class="gtile">'+EAR_SVG+'</span><span class="body"><span class="name">'+esc(s.title)+(S.lastCat===s.id?'<span class="here-chip">اینجا بودید</span>':'')+'</span><span class="note num" style="display:block">'+(st.started?fa(st.seen)+' از '+fa(st.total)+' شنیده‌شده':'تمرین با شنیدن · '+fa(st.total)+' سوال')+'</span></span>'+
-    (acc!=null?'<span class="pct num '+toneOf(acc)+'">'+fa(acc)+'٪<small>درستی</small></span>':'')+'<span style="opacity:.55;font-size:18px">‹</span></button>';
+  var st=stat(s.id), here=S.lastCat===s.id;
+  return '<button class="ear'+(here?' here':'')+'" data-act="section" data-cat="'+s.id+'"><span class="gtile">'+EAR_SVG+'</span><span class="body"><span class="name">'+esc(s.title)+(here?'<span class="here-chip">اینجا بودید</span>':'')+'</span><span class="note num" style="display:block">'+(st.started?fa(st.seen)+' از '+fa(st.total)+' شنیده‌شده'+(st.ok?' · '+fa(st.ok)+' درست':''):'تمرین با شنیدن · '+fa(st.total)+' سؤال')+'</span></span>'+CHEV+'</button>';
 }
+/* جستجو از داخل یک بخش: اول فقط همان بخش، به تفکیک موضوع؛ بخش‌های دیگر با یک ردیف جدا */
+function srGroup(key, title, L, qr, cnt){
+  var ex=V.exp&&V.exp[key], pg=ex?pageOf('sr-'+key, L):null, show=ex?pg.items:L.slice(0,3);
+  return '<div class="card srg" id="pg-sr-'+esc(key)+'"><div class="srh"><b>'+esc(title)+'</b><span class="note num">'+fa(L.length)+' '+(cnt||'نتیجه')+'</span></div><div class="list flat">'+show.map(function(r){ return srItem(r,qr); }).join('')+'</div>'+
+    (!ex && L.length>show.length?'<button class="lnk srmore num" data-act="sr-more" data-cat="'+esc(key)+'">همه‌ی '+fa(L.length)+' سؤال'+CHEV+'</button>':'')+(pg?pagerHtml(pg):'')+'</div>';
+}
+function srResults(){
+  var qr=V.q||'';
+  if(!srNorm(qr)){
+    var h='', rc=(S.recent||[]);
+    if(rc.length) h+='<div class="head"><h2>جستجوهای اخیر</h2><button class="btn small" data-act="sr-forget">پاک کردن</button></div><div class="list">'+rc.map(function(t){ return '<button class="row" data-act="sr-ex" data-v="'+esc(t)+'"><span style="color:var(--muted)">↺</span><div class="body"><div class="name" style="font-weight:500">'+esc(t)+'</div></div></button>'; }).join('')+'</div>';
+    var ex=[]; (V.scope?[SBY[V.scope]]:SECS).forEach(function(x){ var tp=dTopics(x.id).length?dTopics(x.id):topicsOf(x.id); tp.slice(0,V.scope?3:1).forEach(function(t){ if(t.name!==OTHER) ex.push(t.name); }); }); ex=ex.slice(0,4); ex.push('۱۳۶');
+    h+='<div class="head"><h2>مثال</h2></div><div class="chips">'+ex.map(function(t){ return '<button class="btn small" data-act="sr-ex" data-v="'+esc(t)+'">'+esc(t)+'</button>'; }).join('')+'</div>';
+    return h+'<p class="note">متن سؤال، یک کلمه، اسم موضوع یا شماره‌ی سؤال را بنویسید. جستجو بدون اینترنت هم کار می‌کند.</p>';
+  }
+  var f=srFind(qr), by={}, order=[];
+  f.list.forEach(function(r){ if(!by[r.q.cat]){ by[r.q.cat]=[]; order.push(r.q.cat); } by[r.q.cat].push(r); });
+  order.sort(function(a,b){ return by[b].length-by[a].length; });
+  if(!f.list.length) return '<div class="card c"><b>چیزی پیدا نشد</b><p class="note">کلمه‌ی کوتاه‌تر یا اسم موضوع را امتحان کنید. «آ» و «ا»، «ی» و «ي» یکی حساب می‌شوند.</p></div>';
+  var h='', sc=V.scope, mine=sc?(by[sc]||[]):null, others=sc?order.filter(function(c){ return c!==sc; }):order;
+  var nOther=others.reduce(function(a,c){ return a+by[c].length; },0);
+  h+='<div class="note num">'+(sc?fa(mine.length)+' نتیجه در '+esc(SBY[sc].title):fa(f.list.length)+' نتیجه در '+fa(order.length)+' بخش')+'</div>';
+  if(f.topic && (!sc || f.topic.cat===sc)){ var tqs=poolOf(f.topic.cat, dTopic({cat:f.topic.cat, topic:f.topic.name})), tx=statQs(tqs);
+    h+='<div class="sr-topic g"><div style="flex:1"><div style="font-size:12px;opacity:.85">موضوع</div><b style="font-size:18px">'+esc(f.topic.name)+'</b><div class="num" style="font-size:12px;opacity:.9">'+fa(tx.total)+' سؤال · '+fa(tx.seen)+' دیده‌شده · '+fa(tx.wrong.length)+' غلط</div></div><button class="btn small" data-act="topic-practice" data-cat="'+f.topic.cat+'" data-t="'+esc(f.topic.name)+'">تمرین این موضوع</button></div>'; }
+  if(sc){
+    if(!mine.length) h+='<div class="card c"><b>در '+esc(SBY[sc].title)+' چیزی پیدا نشد</b></div>';
+    else if(hasTopics(sc)){ var tb={}, to=[]; mine.forEach(function(r){ var t=dTopic(r.q); if(!tb[t]){ tb[t]=[]; to.push(t); } tb[t].push(r); });
+      to.sort(function(a,b){ return a===OTHER?1:b===OTHER?-1:tb[b].length-tb[a].length; });
+      to.forEach(function(t){ h+=srGroup('t:'+t, t, tb[t], qr); }); }
+    else h+=srGroup(sc, SBY[sc].title, mine, qr);
+    if(nOther){
+      if(!V.allSec) h+='<button class="srother num" data-act="sr-others"><span>'+fa(nOther)+' نتیجه در بخش‌های دیگر · '+others.map(function(c){ return esc(SBY[c].title); }).join('، ')+'</span>'+CHEV+'</button>';
+      else { h+='<div class="head"><h2 style="color:var(--muted)">در بخش‌های دیگر</h2></div>'; others.forEach(function(c){ h+=srGroup(c, SBY[c].title, by[c], qr); }); }
+    }
+  } else order.forEach(function(c){ h+=srGroup(c, SBY[c].title, by[c], qr); });
+  return h;
+}
+
 /* هر بار یک ترکیب تازه: بخش‌های بازه‌دار عدد تصادفی می‌گیرند، بقیه‌ی بلوک مساوی تقسیم می‌شود */
 function planExam(){
   var out=[];
@@ -1353,7 +1492,7 @@ function ring(p){
 var XBG='<svg class="bgn" width="200" height="84" viewBox="0 0 200 84" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M0 24h200M0 38h200M0 52h200M0 66h200M0 80h200"/><ellipse cx="46" cy="59" rx="7" ry="5" transform="rotate(-20 46 59)" fill="#fff"/><path d="M52.5 57V25"/><path d="M52.5 25c3 6 11 9 9 20" stroke-width="2.2"/><ellipse cx="104" cy="45" rx="7" ry="5" transform="rotate(-20 104 45)" fill="#fff"/><path d="M110.5 43V11"/><path d="M110.5 11c3 6 11 9 9 20" stroke-width="2.2"/><ellipse cx="160" cy="66" rx="7" ry="5" transform="rotate(-20 160 66)" fill="#fff"/><path d="M166.5 64V32"/><path d="M166.5 32c3 6 11 9 9 20" stroke-width="2.2"/></svg>';
 /* هشدار جمع‌وجور: حداکثر دو خط؛ دکمه‌ی اصلی روی خودش، با زدن بقیه‌ی هشدار پنجره‌ی توضیح باز می‌شود */
 function hb(key, html, info, btn){
-  return '<div class="hb'+(info?' info':'')+'" role="button" tabindex="0" data-act="hb" data-k="'+key+'"><span class="t">'+html+'</span>'+(btn?'<button class="btn small primary" data-act="'+btn[0]+'">'+btn[1]+'</button>':'')+'<span class="ch" aria-hidden="true">‹</span></div>';
+  return '<div class="hb'+(info?' info':'')+'" role="button" tabindex="0" data-act="hb" data-k="'+key+'"><span class="t">'+html+'</span>'+(btn?'<button class="btn small primary" data-act="'+btn[0]+'">'+btn[1]+'</button>':'')+''+CHEV+'</div>';
 }
 function homeView(){
   var pf=platform(), bans=[], E=S.exam;
@@ -1428,31 +1567,6 @@ function srItem(r, qr){
   var q=r.q, lab='<span class="note" style="display:block;font-size:12px">'+esc(SBY[q.cat].title)+' '+fa(qNum(q))+(q.topic?' · '+esc(q.topic):'')+(r.opt?'<span class="sr-tag">در گزینه‌ها</span>':'')+'</span>';
   var h=qDetail(q, lab), t=esc(q.q);
   return h.replace(lab+t, lab+srMark(t, qr));
-}
-function srResults(){
-  var qr=V.q||'';
-  if(!srNorm(qr)){
-    var h='', rc=(S.recent||[]);
-    if(rc.length) h+='<div class="head"><h2>جستجوهای اخیر</h2><button class="btn small" data-act="sr-forget">پاک کردن</button></div><div class="list">'+rc.map(function(t){ return '<button class="row" data-act="sr-ex" data-v="'+esc(t)+'"><span style="color:var(--muted)">↺</span><div class="body"><div class="name" style="font-weight:500">'+esc(t)+'</div></div></button>'; }).join('')+'</div>';
-    var ex=[]; SECS.forEach(function(x){ var tp=topicsOf(x.id); if(tp.length) ex.push(tp[Math.min(2,tp.length-1)].name); }); ex=ex.slice(0,4); ex.push('۱۳۶');
-    h+='<div class="head"><h2>مثال</h2></div><div class="chips">'+ex.map(function(t){ return '<button class="btn small" data-act="sr-ex" data-v="'+esc(t)+'">'+esc(t)+'</button>'; }).join('')+'</div>';
-    return h+'<p class="note">متن سوال، یک کلمه، اسم موضوع یا شماره‌ی سوال را بنویسید. جستجو بدون اینترنت هم کار می‌کند.</p>';
-  }
-  var f=srFind(qr), by={}, order=[];
-  f.list.forEach(function(r){ if(!by[r.q.cat]){ by[r.q.cat]=[]; order.push(r.q.cat); } by[r.q.cat].push(r); });
-  order.sort(function(a,b){ return by[b].length-by[a].length; });
-  if(V.scope && by[V.scope]) order=[V.scope].concat(order.filter(function(c){return c!==V.scope;}));
-  if(!f.list.length) return '<p class="note" style="text-align:center;margin-top:24px">چیزی پیدا نشد. کلمه‌ی کوتاه‌تر یا اسم موضوع را امتحان کنید.</p>';
-  var h='<div class="note num">'+fa(f.list.length)+' سوال در '+fa(order.length)+' بخش</div>';
-  if(f.topic){ var tqs=catQs(f.topic.cat).filter(function(q){return q.topic===f.topic.name;}), sn=tqs.filter(function(q){return S.ans[q.id];}).length;
-    h+='<div class="sr-topic"><div style="flex:1"><div class="note" style="font-size:12px">موضوع</div><b style="font-size:16px">'+esc(f.topic.name)+'</b><div class="note num">'+esc(SBY[f.topic.cat].title)+' · '+fa(tqs.length)+' سوال · '+fa(sn)+' دیده‌شده</div></div><button class="btn small primary" data-act="topic-practice" data-cat="'+f.topic.cat+'" data-t="'+esc(f.topic.name)+'">▶ تمرین '+esc(f.topic.name)+'</button></div>'; }
-  order.forEach(function(c,i){
-    if(V.scope && i===1) h+='<div class="head"><h2 style="color:var(--muted)">در بخش‌های دیگر</h2></div>';
-    var L=by[c], ex=V.exp&&V.exp[c], pg=ex?pageOf('sr-'+c, L, 20):null, show=ex?pg.items:L.slice(0,3);
-    h+='<div class="head" id="pg-sr-'+c+'"><h2>'+esc(SBY[c].title)+' <span class="note num" style="font-weight:400">· '+fa(L.length)+' سوال</span></h2></div><div class="list">'+show.map(function(r){ return srItem(r,qr); }).join('')+
-       (!ex && L.length>show.length?'<button class="row sr-more" data-act="sr-more" data-cat="'+c+'">همه‌ی '+fa(L.length)+' سوال ›</button>':'')+'</div>'+(pg?pagerHtml(pg):'');
-  });
-  return h;
 }
 function searchView(){
   return '<div class="sr-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="srq" type="text" enterkeyhint="search" autocomplete="off" placeholder="متن، کلمه، موضوع یا شماره‌ی سوال" value="'+esc(V.q||'')+'" aria-label="جستجو"><button class="x" data-act="sr-clear" aria-label="پاک کردن"'+(V.q?'':' hidden')+'>✕</button></div><div id="srres" class="stack sr-in">'+srResults()+'</div>';
@@ -1598,7 +1712,7 @@ function browseView(){
   var seen=all.filter(function(q){ return S.ans[q.id] || S.star[q.id]; });
   var cnt={all:seen.length, ok:0, bad:0, star:0};
   seen.forEach(function(q){ var a=S.ans[q.id]; if(a){ if(a.c) cnt.ok++; else cnt.bad++; } if(S.star[q.id]) cnt.star++; });
-  var h='<div class="chips">'+[['all','همه'],['ok','بلد'],['bad','غلط'],['star','نشان‌شده']].map(function(x){
+  var h='<div class="chips">'+[['all','همه'],['ok','درست'],['bad','غلط'],['star','نشان‌شده']].map(function(x){
     return '<button class="btn small'+(f===x[0]?' on':'')+'" data-act="bfilter" data-f="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+' <span class="num">'+fa(cnt[x[0]])+'</span></button>'; }).join('')+'</div>';
   var sel=all.filter(function(q){
     var a=S.ans[q.id], st=!a?'na':a.c?'ok':'no';
@@ -1607,11 +1721,11 @@ function browseView(){
   });
   n=sel.length;
   var pg=pageOf('b', sel, 20);
-  var items='<div id="pg-b"></div>'+pg.items.map(function(q){ return qDetail(q, fa(qNum(q))+'. '); }).join('')+pagerHtml(pg);
-  if(f==='bad' && cnt.bad) h+='<button class="btn primary wide" data-act="review" data-cat="'+cat+'">تمرین همین غلط‌ها</button>';
-  if(f==='star' && cnt.star) h+='<button class="btn primary wide" data-act="practice-star" data-cat="'+cat+'">تمرین نشان‌شده‌ها</button>';
-  h+= n ? items : '<p class="note">در این دسته سوالی نیست.</p>';
-  if(f!=='star' && cnt.star) h+='<button class="btn wide" data-act="practice-star" data-cat="'+cat+'">تمرین نشان‌شده‌ها</button>';
+  var items='<div id="pg-b"></div>'+pg.items.map(function(q){ return qDetail(q, '<span class="qtag">'+esc(q.topic||OTHER)+'</span>'); }).join('')+pagerHtml(pg);
+  if(f==='bad' && n) h+='<button class="btn primary wide big twol" data-act="review" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>تمرین غلط‌ها</b><small class="num">'+(n>ROUND?fa(n)+' سؤال در '+fa(Math.ceil(n/ROUND))+' دور ۱۰تایی':'همه‌ی '+fa(n)+' سؤال')+' · درهم</small></button>';
+  if(f==='star' && n) h+='<button class="btn primary wide big twol" data-act="practice-star" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>تمرین نشان‌شده‌ها</b><small class="num">'+(n>ROUND?fa(n)+' سؤال در '+fa(Math.ceil(n/ROUND))+' دور ۱۰تایی':'همه‌ی '+fa(n)+' سؤال')+' · درهم</small></button>';
+  h+= n ? items : '<p class="note">در این دسته سؤالی نیست.</p>';
+  if(f==='star' && n) h+='<p class="note">نشان فقط با زدن روبان برداشته می‌شود، نه با جواب درست.</p>';
   h+='<p class="note">سؤال‌هایی که هنوز ندیده‌اید اینجا نمی‌آیند تا «ادامه‌ی یادگیری» لو نرود.</p><div id="amsg" class="note" aria-live="polite"></div>';
   return h;
 }
@@ -1886,7 +2000,8 @@ window.addEventListener('resize', function(){ if(!$('tour').hidden) tourRender()
 /* ── بازگشت: دکمه‌ی بالای صفحه و دکمه‌ی «بک» خود گوشی هر دو همین مسیر را می‌روند ── */
 function goBack(){
   if(V.name==='search'){ if(V.from==='section') go('section',{cat:V.scope}); else go('home'); return; }
-  if(V.name==='practice'||V.name==='pdone'){ if(P.mode==='one') go(P.back.name, P.back); else if(P.from==='review' || !P.cat) go('review'); else go('section',{cat:P.cat}); }
+  if(V.name==='answers'){ go('pdone'); return; }
+  if(V.name==='practice'||V.name==='pdone'){ if(P.mode==='one'||P.mode==='set') go(P.back.name, P.back); else if(P.from==='review' || !P.cat) go('review'); else go('section',{cat:P.cat}); }
   else if(V.name==='browse'){ if(V.from==='review') go('review'); else go('section',{cat:V.cat}); }
   else if(V.name==='settings') go(V.from&&V.from!=='section'?V.from:'home');
   else if(V.name==='result' && R && R.kind==='cat') go('section',{cat:R.cat||Object.keys(R.per)[0]});
@@ -1899,8 +2014,9 @@ function goBack(){
 function backOf(v){
   if(v.name==='home') return null;
   if(v.name==='search') return v.from==='section'?{name:'section',cat:v.scope}:{name:'home'};
-  if(v.name==='practice'||v.name==='pdone'){ if(!P) return {name:'home'}; if(P.mode==='one') return P.back; if(P.from==='review'||!P.cat) return {name:'review'}; return {name:'section',cat:P.cat}; }
+  if(v.name==='practice'||v.name==='pdone'){ if(!P) return {name:'home'}; if(P.mode==='one'||P.mode==='set') return P.back; if(P.from==='review'||!P.cat) return {name:'review'}; return {name:'section',cat:P.cat}; }
   if(v.name==='browse') return v.from==='review'?{name:'review'}:{name:'section',cat:v.cat};
+  if(v.name==='answers') return {name:'pdone'};
   if(v.name==='settings') return {name:v.from&&v.from!=='section'?v.from:'home'};
   if(v.name==='result' && R && R.kind==='cat') return {name:'section',cat:R.cat||Object.keys(R.per)[0]};
   return {name:'home'};
@@ -1955,7 +2071,12 @@ document.addEventListener('click', function(ev){
     case 'pg': V.pg=V.pg||{}; V.pg[el.getAttribute('data-k')]=+el.getAttribute('data-p'); V.open=null; if(V.name==='search') srUpdate(); else render();
       var pa=document.getElementById('pg-'+el.getAttribute('data-k')); if(pa) pa.scrollIntoView({block:'start'}); else window.scrollTo(0,0); break;
     case 'practice': startPractice(cat,'path'); break;
-    case 'review': startPractice(cat,'wrong'); break;
+    case 'review': startSet(cat,'bad',V.topic||null); break;
+    case 'set-next': setNextRound(); break;
+    case 'set-again': startSet(P.cat, P.kind, P.topic); break;
+    case 'set-back': go(P.back.name, P.back); break;
+    case 'see-missed': go('answers',{ids:P.missed.slice()}); break;
+    case 'sr-others': V.allSec=1; srUpdate(); break;
     case 'browse': go('browse',{cat:cat, filter:'all'}); break;
     case 'browse-star': go('browse',{cat:cat, filter:'star', from:'section'}); break;
     case 'tab':
@@ -1969,20 +2090,20 @@ document.addEventListener('click', function(ev){
     case 'wrong-list-sec': go('browse',{cat:cat, filter:'bad', from:'section'}); break;
     case 'wrong-list': go('browse',{cat:cat, filter:'bad', from:'review'}); break;
     case 'star-list': go('browse',{cat:cat, filter:'star', from:'review'}); break;
-    case 'review-all': startPractice(null,'wrong-all'); break;
+    case 'review-all': startSet(null,'bad'); break;
     case 'bfilter': V.filter=el.getAttribute('data-f'); V.pg={}; V.lim={}; V.open=null; V.shown=null; render(); break;
     case 'show-ans': V.shown=el.getAttribute('data-id'); V.open=V.shown; render(); break;
     case 'try-q':
       var tq=QBY[el.getAttribute('data-id')]; if(!tq) break;
       P={cat:tq.cat, from:V.name, mode:'one', back:{name:V.name, cat:V.cat, filter:V.filter, from:V.from, open:tq.id, q:V.q, scope:V.scope, exp:V.exp}, title:'امتحان دوباره', ids:[tq.id], i:0, done:{}, ok:0, missed:[], stage:0, stages:0};
       go('practice'); break;
-    case 'practice-star': startPractice(cat,'star'); break;
+    case 'practice-star': startSet(cat,'star',V.topic||null); break;
     case 'star':
       var sid=el.getAttribute('data-id'); if(S.star[sid]) delete S.star[sid]; else S.star[sid]=1; save(); track('bookmark',{qid:sid, on:S.star[sid]?1:0, where:V.name});
       if(V.name==='browse'||V.name==='review'||V.name==='result'||V.name==='search') V.open=sid;
       if(V.name==='exam') rerenderExam(); else { stopAudio(); render(); }
       break;
-    case 'review-round': startPractice(P.cat,'round'); break;
+    case 'review-round': go('answers',{ids:P.missed.slice()}); break;
     case 'start-full':
       if(E) ask('یک آزمون نیمه‌تمام دارید. آزمون جدید آن را پاک می‌کند.','شروع آزمون جدید',function(){ closeDlg(); startExam('full'); });
       else startExam('full');
@@ -2001,7 +2122,7 @@ document.addEventListener('click', function(ev){
       var i=+el.getAttribute('data-i');
       if(V.name==='practice'){
         if(P.done[P.i]!=null) break;
-        q=QBY[P.ids[P.i]]; P.done[P.i]=i; var right=i===q.answer; if(right) P.ok++; else P.missed.push(q.id); record(q.id,right,i); save(); learnSave(); render();
+        q=QBY[P.ids[P.i]]; P.done[P.i]=i; var right=i===q.answer; if(right) P.ok++; else P.missed.push(q.id); if(P.mode==='set' && right && P.wasW && P.wasW[q.id]) P.fixed++; record(q.id,right,i); save(); learnSave(); render();
       } else if(V.name==='exam' && E){
         q=QBY[E.ids[E.i]]; if(E.pick[q.id]===i) delete E.pick[q.id]; else E.pick[q.id]=i; save(); rerenderExam();
       }

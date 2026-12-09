@@ -2,7 +2,7 @@
    index.html و questions.js هر بار که اینترنت باشد تازه از سایت خوانده می‌شوند، پس درست کردن یک سوال
    بدون کار دیگری به دست کاربرها می‌رسد. با این حال بعد از هر انتشار این عدد را یکی بالا ببرید
    تا عکس‌ها و بقیه‌ی فایل‌ها هم از نو گرفته شوند. */
-const CACHE_VERSION = 50;
+const CACHE_VERSION = 51;
 const CACHE = 'music-quiz-v' + CACHE_VERSION;
 const FILES = ['./', 'index.html', 'questions.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'img/tw-136.png', 'img/tw-137.png', 'img/tw-138.png', 'img/tw-139.png', 'img/tw-140.png', 'img/tw-141.png', 'img/tw-352.png', 'img/tw-356.png', 'img/tw-531.png', 'img/tw-535.png', 'img/tw-536.png', 'img/tw-539.png', 'img/tw-541.png', 'img/tw-606.png', 'img/tw-696.png'];
