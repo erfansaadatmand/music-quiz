@@ -259,7 +259,7 @@ mark.sr{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 
 <script>
 /* بار اول یا بازگشت؟ قبل از اولین نمایش تصمیم گرفته می‌شود. */
 /* هر بار که اپ از نو باز می‌شود معرفی کامل پخش می‌شود؛ فقط تازه‌سازی در همان نشست (مثلاً بعد از به‌روزرسانی) کوتاه است. */
-window.MQ_VER='۱٫۶٫۱';
+window.MQ_VER='۱٫۶٫۲';
 (function(){ var seen=false, ju=0; try{ seen=!!sessionStorage.getItem('mq-intro-s'); ju=+sessionStorage.getItem('mq-upd-enter')||0; sessionStorage.removeItem('mq-upd-enter'); }catch(e){}
   /* همین الان برای نسخه‌ی تازه یک بار تازه شدیم: صفحه‌ی ورود دوباره نشان داده نمی‌شود و اپ مستقیم به خانه می‌رود */
   window.MQ_JUSTUPD = ju && Date.now()-ju<20000;
@@ -889,7 +889,7 @@ var EXAM = BANK.exam || {minutes:60, blocks:[{title:'', total:40, parts:EXAM_CAT
 var EXAM_MIN = EXAM.minutes || 60, EXAM_TOTAL = EXAM.blocks.reduce(function(a,b){return a+b.total;},0);
 var KEYS = ['۱','۲','۳','۴','۵','۶'];
 /* شماره‌ی ساخت اپ. با هر انتشار یکی بالا ببرید؛ version.json روی هاست می‌گوید کمترین شماره‌ی مجاز چند است. */
-var APP_BUILD = 16, APP_VERSION = window.MQ_VER || '۱٫۶٫۱';
+var APP_BUILD = 17, APP_VERSION = window.MQ_VER || '۱٫۶٫۲';
 /* ابزار آزمایش در تنظیمات (دیدن دوباره‌ی راهنمای آغازین، نکته‌ها و معرفی آغازین).
    فقط برای نسخه‌های آزمایشی. در نسخه‌ی نهایی این را false کنید تا آن بخش از تنظیمات برداشته شود. */
 var TEST_TOOLS = true;
@@ -931,7 +931,7 @@ function pathInfo(cat){
 }
 function toneOf(p){ return p==null?'none':p>=70?'good':p>=50?'warn':'bad'; }
 function record(id, correct, pick){ if(QBY[id] && !(V.name==='exam' && S.exam && S.exam.kind==='full')) S.lastCat=QBY[id].cat; var a=S.ans[id]||{n:0}, was=S.ans[id]?!!S.ans[id].c:null; a.n++; a.c=!!correct; a.t=Date.now(); if(pick!=null) a.p=pick; S.ans[id]=a; if(S.edit) delete S.edit[id];
-  if(QBY[id]){ S.fix=S.fix||{}; var rc0=(S.rc&&S.rc[QBY[id].cat])||0; if(!correct) delete S.fix[id]; else if(was===false) S.fix[id]=rc0; else if(S.fix[id]!=null && rc0>=S.fix[id]+2) delete S.fix[id]; } if(QBY[id] && S.due){ if(!correct) S.due[id]=(S.rc[QBY[id].cat]||0)+2; else delete S.due[id]; if(S.lastCat===QBY[id].cat) S.lastT=dTopic(QBY[id]); } track('question_answer',{qid:id, section:QBY[id]?QBY[id].cat:'', correct:correct?1:0}); }
+  if(QBY[id]){ S.fix=S.fix||{}; var rc0=(S.rc&&S.rc[QBY[id].cat])||0; if(!correct) delete S.fix[id]; else if(was===false) S.fix[id]=rc0; else if(S.fix[id]!=null && rc0>=S.fix[id]+2) delete S.fix[id]; } if(QBY[id] && S.due){ if(!correct) S.due[id]=(S.rc[QBY[id].cat]||0)+2; else delete S.due[id]; if(S.lastCat===QBY[id].cat) S.lastT=dTopic(QBY[id]); } track('question_answer',{qid:id, section:QBY[id]?QBY[id].cat:'', correct:correct?1:0, where:(typeof V==='object'&&V)?(V.name==='practice'&&P?'practice_'+(P.mode||'path'):V.name):''}); }
 
 /* ── آمار ناشناس استفاده (Google Analytics 4 / Firebase) ──
    فقط وقتی کار می‌کند که analyticsId در questions.js پر شده باشد و کاربر در تنظیمات خاموشش نکرده باشد.
@@ -949,7 +949,7 @@ function track(name, params){
   anSave(); anFlush();
 }
 function anLoad(){
-  if(AN_READY || AN_LOADING || !anOn() || navigator.onLine===false) return;
+  if(AN_READY || AN_LOADING || !anOn() || navigator.onLine===false || Date.now()<(window.MQ_ANWAIT||0)) return;
   AN_LOADING=true;
   window.dataLayer=window.dataLayer||[];
   if(!window.gtag) window.gtag=function(){ window.dataLayer.push(arguments); };
@@ -961,7 +961,7 @@ function anLoad(){
   }
   var sc=document.createElement('script'); sc.async=true; sc.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(AN_ID);
   sc.onload=function(){ AN_LOADING=false; AN_READY=true; anFlush(); };
-  sc.onerror=function(){ AN_LOADING=false; if(sc.parentNode) sc.parentNode.removeChild(sc); };   /* اینترنت نبود یا گوگل در دسترس نبود: صف می‌ماند */
+  sc.onerror=function(){ AN_LOADING=false; window.MQ_ANWAIT=Date.now()+60000; if(sc.parentNode) sc.parentNode.removeChild(sc); };   /* تا یک دقیقه دوباره امتحان نمی‌شود */   /* اینترنت نبود یا گوگل در دسترس نبود: صف می‌ماند */
   document.head.appendChild(sc);
 }
 function anFlush(){
@@ -1554,12 +1554,12 @@ function topicProg(cat, t){
   for(var k=0;k<st.length;k++){
     /* مرحله فقط وقتی تمام است که به همه‌ی سؤال‌هایش جواب داده شده باشد (نسخه‌ی ۱۳) */
     var x=stageStat(st[k]), s=starsFor(x.c, x.n);
-    if(sp[k]==null){ if(cur<0 && s>0 && x.u===0){ sp[k]=s; ch=true; np=true; logEv({y:'stage', cat:cat, tp:t, k:k, c:x.c, n:x.n, s:s}); } }
+    if(sp[k]==null){ if(cur<0 && s>0 && x.u===0){ sp[k]=s; ch=true; np=true; logEv({y:'stage', cat:cat, tp:t, k:k, c:x.c, n:x.n, s:s}); if(!window.MQ_SILENT) track('stage_done',{section:cat, stage:k+1, stages:st.length, stars:s, correct:x.c, total:x.n}); } }
     else if(s>sp[k]){ sp[k]=s; ch=true; }
     if(sp[k]==null && cur<0) cur=k;
     stars+=sp[k]||0;
   }
-  if(np && cur<0) logEv({y:'topic', cat:cat, tp:t, M:st.length, stars:stars});
+  if(np && cur<0){ logEv({y:'topic', cat:cat, tp:t, M:st.length, stars:stars}); if(!window.MQ_SILENT) track('topic_done',{section:cat, stages:st.length, stars:stars, max:st.length*3}); }
   if(ch) save();
   return {stages:st, cur:cur, M:st.length, sp:sp, stars:stars, max:st.length*3, done:cur<0};
 }
@@ -1693,6 +1693,7 @@ function replayFinish(){
     if(P.ok>P.c0) P.ids.forEach(function(id,j){ if(P.done[j]!=null) S.st[id]=P.done[j]; });
     var tp=topicProg(P.cat,P.topic); P.s1=tp.sp[P.k]||0;
     if(P.s1>P.s0) logEv({y:'replay', cat:P.cat, tp:P.topic, k:P.k, c:P.ok, n:P.ids.length, s0:P.s0, s1:P.s1});
+    track('stage_replay_done',{section:P.cat, stage:P.k+1, correct:P.ok, total:P.ids.length, stars_before:P.s0, stars_after:P.s1});
     save();
   }
   go('pdone');
@@ -2230,7 +2231,10 @@ var srT=null, srFocus=true;
 function srUpdate(){ var r=$('srres'); if(!r) return; r.innerHTML=srResults(); setTimeout(moreWatch,0); r.classList.remove('sr-in'); void r.offsetWidth; r.classList.add('sr-in'); var x=document.querySelector('.sr-box .x'); if(x) x.hidden=!V.q; }
 function srAfter(){ var i=$('srq'); if(i && srFocus && !V.open){ setTimeout(function(){ try{ i.focus(); i.setSelectionRange(i.value.length,i.value.length); }catch(e){} }, 60); } }
 function srRemember(){ var t=(V.q||'').trim(); if(t.length<2) return; S.recent=(S.recent||[]).filter(function(x){return x!==t;}); S.recent.unshift(t); S.recent=S.recent.slice(0,5); save(); }
-document.addEventListener('input', function(ev){ if(ev.target && ev.target.id==='srq'){ V.q=ev.target.value; V.exp={}; V.pg={}; V.lim={}; V.open=null; clearTimeout(srT); srT=setTimeout(srUpdate, 150); } });
+document.addEventListener('input', function(ev){ if(ev.target && ev.target.id==='srq'){ V.q=ev.target.value; V.exp={}; V.pg={}; V.lim={}; V.open=null; clearTimeout(srT); srT=setTimeout(srUpdate, 150); clearTimeout(srTT); srTT=setTimeout(srTrack, 2000); } });
+var srTT=null;
+/* آمار جستجو: فقط تعداد حروف و نتیجه‌ها، نه خود متن */
+function srTrack(){ var t=srNorm(V.q||''); if(V.name!=='search' || t.length<2) return; var f=srFind(V.q); track('search',{chars:t.length, results:f.list.length, topic:f.topic?1:0, scoped:V.scope?1:0}); }
 document.addEventListener('keydown', function(ev){ if(ev.target && ev.target.id==='srq' && ev.key==='Enter'){ srRemember(); ev.target.blur(); } });
 
 /* ── صفحه‌ی بخش ── */
@@ -2926,13 +2930,13 @@ document.addEventListener('click', function(ev){
       sheetClose(); mqWipe(); break;
     case 'help': helpOpen(el.getAttribute('data-k')); break;
     case 'stage-open': stageOpen(cat, el.getAttribute('data-t'), +el.getAttribute('data-k'), el.getAttribute('data-from')==='pdone'?{name:'pdone'}:el.getAttribute('data-from')==='history'?{name:'history'}:null); break;
-    case 'low-stars': lowSheet(); break;
+    case 'low-stars': track('low_stars_open',{count:lowStars().length}); lowSheet(); break;
     case 'stage-locked': toast('مرحله‌ی '+fa(+el.getAttribute('data-k')+1)+' بعد از تمام شدن مرحله‌ی '+fa(+el.getAttribute('data-k'))+' باز می‌شود.', 2600); break;
     case 'stage-replay': startReplay(V.cat, V.t, V.k); break;
     case 'stage-cont': startLearn(V.cat, V.t); break;
     case 'stage-back': stageOpen(P.cat, P.topic, P.k, {name:'section', cat:P.cat}); break;
     case 'sq-tog': V.open=V.open===el.getAttribute('data-id')?null:el.getAttribute('data-id'); stopAudio(); render(); break;
-    case 'sq-see': V.see=V.see||{}; V.see[el.getAttribute('data-id')]=1; V.open=el.getAttribute('data-id'); render(); break;
+    case 'sq-see': track('answer_reveal',{qid:el.getAttribute('data-id'), where:V.name}); V.see=V.see||{}; V.see[el.getAttribute('data-id')]=1; V.open=el.getAttribute('data-id'); render(); break;
     case 'sq-opt': (function(){ var id=el.getAttribute('data-id'), q2=QBY[id], i2=+el.getAttribute('data-i'); V.rv=V.rv||{}; V.rv[id]=i2; V.open=id; stopAudio(); record(id, i2===q2.answer, i2); save(); render(); })(); break;
     case 'sq-star': (function(){ var id=el.getAttribute('data-id'); if(S.star[id]) delete S.star[id]; else S.star[id]=Date.now(); V.open=id; save(); track('bookmark',{qid:id, on:S.star[id]?1:0, where:V.name}); render(); })(); break;
     case 'help-back': if(HELP_BACK){ var hb=HELP_BACK; HELP_BACK=null; hb(); } else sheetClose(); break;
