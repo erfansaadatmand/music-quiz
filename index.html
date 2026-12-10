@@ -752,6 +752,10 @@ b.okc{color:var(--good)}b.bad{color:var(--bad)}.row .sub b{font-weight:700}
 /* فهرست بخش‌ها (طرح ۸) */
 .tst.st0{display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,var(--accent-soft),var(--surface));border:1.5px solid #c3ccea;color:var(--accent);font-size:11px;font-weight:800;box-sizing:border-box}
 .row.here .name{font-weight:800}
+
+.row.hrow .tst,.tcard .tst{width:44px;height:44px}
+.appb .btn:not(.primary){color:var(--accent);font-weight:700}
+body.hero #view>.appc:first-child{margin-top:14px}
 </style>
 <nav class="tabs" id="tabs" aria-label="بخش‌های اصلی"><div class="in"><i class="ind" id="tabInd" aria-hidden="true"></i>
   <button class="tab" data-act="tab" data-tab="home" aria-current="page">
@@ -1149,12 +1153,16 @@ function render(){
   else if(V.name==='history'){ setBar('سابقه', false, true); html=historyView(); }
   else if(V.name==='settings'){ setBar('تنظیمات', true); html=settingsView(); }
   else if(V.name==='search'){ setBar(V.scope?'جستجو در '+SBY[V.scope].title:'جستجو', true); html=searchView(); }
-  document.body.classList.toggle('hero', (V.name==='section' && !SBY[V.cat].audio) || (V.name==='pdone' && P && (P.mode==='learn'||P.mode==='set')));
+  document.body.classList.toggle('hero', (V.name==='section' && !SBY[V.cat].audio) || V.name==='settings' || (V.name==='pdone' && P && (P.mode==='learn'||P.mode==='set')));
   $('view').innerHTML=html; moreWatch();
   var tabsOn=['home','review','history','section','browse','wrongs','stars'].indexOf(V.name)>=0, cur=V.name==='review'?'review':V.name==='history'?'history':((V.name==='browse'||V.name==='wrongs'||V.name==='stars')&&(V.from==='review'||V.from2==='review'))?'review':'home';
   $('tabs').classList.toggle('off', !tabsOn); document.body.classList.toggle('has-tabs', tabsOn);
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){ if(t.getAttribute('data-tab')===cur) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
-  var wAll=0; SECS.forEach(function(x){ wAll+=stat(x.id).wrong.length; }); $('tabBdg').textContent=''; $('tabBdg').classList.toggle('dot', !!wAll); $('tabBdg').setAttribute('aria-label', wAll? fa(wAll)+' سوال غلط' : '');
+  var wAll=0; SECS.forEach(function(x){ wAll+=stat(x.id).wrong.length; });
+  /* نقطه‌ی تب مرور: فقط وقتی از آخرین باری که تب مرور باز شد غلط تازه آمده باشد؛ با باز کردن مرور برداشته می‌شود */
+  if(V.name==='review' && S.wSeen!==wAll){ S.wSeen=wAll; save(); } else if(S.wSeen!=null && wAll<S.wSeen){ S.wSeen=wAll; save(); }
+  var newW=wAll>(S.wSeen||0);
+  $('tabBdg').textContent=''; $('tabBdg').classList.toggle('dot', newW); $('tabBdg').setAttribute('aria-label', wAll? fa(wAll)+' سوال غلط' : '');
   placeInd();
   if(V.name==='exam') startTick();
   if(V.name==='search') srAfter();
@@ -1241,15 +1249,17 @@ function segsHtml(ids, done, cur){
 var BIGPLAY='<span class="ico g big">'+'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6.5v11L7.5 12z"/></svg>'+'</span>';
 var CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>';
 function ringL(p, label, txt, dash){
-  var r=36, C=2*Math.PI*r, small=txt&&String(txt).length<3;
-  return '<svg class="ringl" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="'+r+'" fill="none" stroke="#fff" stroke-opacity="'+(dash?'.55':'.22')+'" stroke-width="'+(dash?3:8)+'"'+(dash?' stroke-dasharray="3 5"':'')+'/>'+
-    (p>0?'<circle cx="48" cy="48" r="'+r+'" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(C*Math.min(100,p)/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 48 48)"/>':'')+
-    '<text x="48" y="'+(small?54:50)+'" text-anchor="middle" font-size="'+(small?26:20)+'" font-weight="800" fill="#fff" font-family="Vazirmatn,sans-serif">'+(txt||fa(Math.round(p))+'٪')+'</text>'+
-    '<text x="48" y="'+(small?72:68)+'" text-anchor="middle" font-size="11" fill="#fff" fill-opacity=".85" font-family="Vazirmatn,sans-serif">'+label+'</text></svg>';
+  var r=38, C=2*Math.PI*r, main=txt||fa(Math.round(p))+'٪', small=String(main).length<3;
+  var mfit=String(main).length>=4?' textLength="48" lengthAdjust="spacingAndGlyphs"':'';
+  var lfit=String(label).length>6?' textLength="'+Math.min(48,String(label).length*5.6).toFixed(0)+'" lengthAdjust="spacingAndGlyphs"':'';
+  return '<svg class="ringl" width="100" height="100" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="'+r+'" fill="none" stroke="#fff" stroke-opacity="'+(dash?'.55':'.22')+'" stroke-width="'+(dash?3:8)+'"'+(dash?' stroke-dasharray="3 5"':'')+'/>'+
+    (p>0?'<circle cx="50" cy="50" r="'+r+'" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(C*Math.min(100,p)/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 50 50)"/>':'')+
+    '<text x="50" y="'+(small?55:52)+'" text-anchor="middle" font-size="'+(small?26:20)+'" font-weight="800" fill="#fff" font-family="Vazirmatn,sans-serif"'+mfit+'>'+main+'</text>'+
+    '<text x="50" y="69" text-anchor="middle" font-size="10.5" fill="#fff" fill-opacity=".9" font-family="Vazirmatn,sans-serif"'+lfit+'>'+label+'</text></svg>';
 }
 function miniRing(p){
-  var r=15, C=2*Math.PI*r;
-  return '<svg class="tst" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="mqrg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f3fa6"/><stop offset="1" stop-color="#5066db"/></linearGradient></defs><circle cx="20" cy="20" r="'+r+'" fill="var(--surface)" stroke="var(--accent-soft)" stroke-width="4.5"/><circle cx="20" cy="20" r="'+r+'" fill="none" stroke="url(#mqrg)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="'+Math.max(1.5,C*p/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 20 20)"/><text x="20" y="24.2" text-anchor="middle" font-size="11" font-weight="800" fill="var(--accent)" font-family="Vazirmatn,sans-serif">'+fa(Math.round(p))+'٪</text></svg>';
+  var r=15, C=2*Math.PI*r, t=fa(Math.round(p))+'٪', fit=t.length>=4?' textLength="21" lengthAdjust="spacingAndGlyphs"':t.length===3?' textLength="17" lengthAdjust="spacingAndGlyphs"':'';
+  return '<svg class="tst" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="mqrg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f3fa6"/><stop offset="1" stop-color="#5066db"/></linearGradient></defs><circle cx="20" cy="20" r="'+r+'" fill="var(--surface)" stroke="var(--accent-soft)" stroke-width="4.5"/><circle cx="20" cy="20" r="'+r+'" fill="none" stroke="url(#mqrg)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="'+Math.max(1.5,C*p/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 20 20)"/><text x="20" y="24" text-anchor="middle" font-size="'+(t.length>=4?10:11)+'" font-weight="800" fill="var(--accent)" font-family="Vazirmatn,sans-serif"'+fit+'>'+t+'</text></svg>';
 }
 var TIMER_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5"/></svg>';
 var PLAYC_SVG='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6.5v11L7.5 12z"/></svg>';
@@ -1951,8 +1961,8 @@ function hbSheet(k){
   if(k==='exam' && E){ var rm=remain(); sheetOpen('آزمون نیمه‌تمام','<p><b>'+esc(E.title)+'</b></p><ul class="num"><li>'+fa(Object.keys(E.pick).length)+' از '+fa(E.ids.length)+' سوال جواب داده شده</li><li>'+(rm>0?fa(Math.ceil(rm/60))+' دقیقه از زمان آزمون مانده':'زمان آزمون تمام شده؛ با ادامه، نتیجه ثبت می‌شود')+'</li></ul>',[['sh-discard','لغو آزمون'],['sh-resume','ادامه','primary']]); }
   else if(k==='offline') sheetOpen('دانلود آفلاین','<p>اپ هنوز کامل روی گوشی ذخیره نشده است. تا کامل نشود، بدون اینترنت باز نمی‌شود.</p><p>با اینترنت «دانلود دوباره» را بزنید و چند ثانیه صبر کنید.</p>',[['sh-close','بعداً'],['reload','دانلود دوباره','primary']]);
   else if(k==='update') sheetOpen('نسخه‌ی جدید آماده است','<p>با به‌روزرسانی، سوال‌ها و امکانات تازه را می‌گیرید. پیشرفت و جواب‌های شما سر جایش می‌ماند.</p>',[['sh-close','بعداً'],['do-update','به‌روزرسانی','primary']]);
-  else if(k==='ios') sheetOpen('نصب روی آیفون','<p>بدون نصب، آیفون ممکن است بعد از مدتی داده‌های اپ و پیشرفت شما را پاک کند.</p><ul><li>در Safari دکمه‌ی Share (مربع با فلش رو به بالا) را بزنید.</li><li>«Add to Home Screen» را انتخاب کنید.</li></ul>',[['ios-ok2','متوجه شدم','primary']]);
-  else if(k==='android') sheetOpen('نصب روی گوشی','<p>با نصب، اپ مثل یک برنامه‌ی معمولی و بدون اینترنت باز می‌شود.</p>'+(window.MQ_install?'':'<ul><li>منوی سه‌نقطه‌ی مرورگر (⋮) را باز کنید.</li><li>«Install app» یا «Add to Home screen» را بزنید (در گوشی فارسی: «نصب برنامه» یا «افزودن به صفحه اصلی»).</li></ul>'),
+  else if(k==='ios') sheetOpen('نصب روی آیفون','<p>بدون نصب، آیفون ممکن است بعد از مدتی داده‌های اپ و پیشرفت شما را پاک کند.</p><ul><li>در Safari دکمه‌ی Share (مربع با فلش رو به بالا) را بزنید.</li><li>«⁨Add to Home Screen⁩» را انتخاب کنید.</li></ul>',[['ios-ok2','متوجه شدم','primary']]);
+  else if(k==='android') sheetOpen('نصب روی گوشی','<p>با نصب، اپ مثل یک برنامه‌ی معمولی و بدون اینترنت باز می‌شود.</p>'+(window.MQ_install?'':'<ul><li>منوی سه‌نقطه‌ی مرورگر (⋮) را باز کنید.</li><li>«⁨Install app⁩» یا «⁨Add to Home screen⁩» را بزنید (در گوشی فارسی: «نصب برنامه» یا «افزودن به صفحه اصلی»).</li></ul>'),
       window.MQ_install?[['and-ok2','بعداً'],['install','نصب','primary']]:[['and-ok2','متوجه شدم','primary']]);
   else if(k==='store') sheetOpen('پیشرفت شما کجا ذخیره می‌شود؟','<p>جواب‌ها، غلط‌ها، نشان‌شده‌ها و نمره‌ها فقط در <b>همین گوشی و همین مرورگر</b> نگه داشته می‌شوند و جای دیگری ذخیره نمی‌شوند.</p><ul><li>با به‌روزرسانی اپ <b>پاک نمی‌شود</b>.</li><li>با حذف اپ یا پاک کردن داده‌های مرورگر <b>از بین می‌رود</b>.</li><li>روی گوشی یا مرورگر دیگر دیده نمی‌شود.</li></ul><label class="chk"><input type="checkbox" id="stChk" checked> دیگر نشان نده</label>',[['warn-ok2','متوجه شدم','primary']]);
   else if(k==='full'){
@@ -2270,7 +2280,7 @@ function settingsView(){
   var CH='<svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   var row=function(k, ic, t){ return '<button class="setr" data-act="help" data-k="'+k+'"><span class="ti">'+SICO[ic]+'</span><span class="tx">'+t+'</span>'+CH+'</button>'; };
   /* کارت اپ */
-  var h='<div class="sgrp appc"><div class="appt"><img src="icon-180.png" width="52" height="52" alt="" class="appi"><div><b>آزمون موسیقی</b><div class="sub num">نسخه‌ی '+APP_VERSION+'، '+fa(QS.length)+' سؤال در '+fa(SECS.length)+' بخش</div></div></div>'+
+  var h='<div class="sgrp appc"><div class="appt"><img src="icon-180.png" width="52" height="52" alt="" class="appi"><div><b>آزمون موسیقی</b><div class="sub num">نسخه‌ی '+APP_VERSION+'، '+Number(QS.length).toLocaleString('fa-IR',{useGrouping:false})+' سؤال در '+fa(SECS.length)+' بخش</div></div></div>'+
     '<div id="amsg" class="amsg" aria-live="polite"></div>'+
     '<div class="appb">'+(S.needUpdate?'<button class="btn primary" data-act="do-update">به‌روزرسانی به نسخه‌ی جدید</button>':'<button class="btn" data-act="check-update">بررسی به‌روزرسانی</button>')+
     (S.lastNews?'<button class="btn" data-act="news-last">تازه‌های این نسخه</button>':'')+'</div>'+
@@ -2362,9 +2372,9 @@ function helpBody(k){
       '<p>زیر هر سؤال یک «کد سؤال» نوشته شده، مثلاً «سلفژ ۱۰». همین کد را برای ما بفرستید تا همان سؤال را پیدا و اصلاح کنیم.</p>'+
       '<p>این کد همیشه ثابت است، حتی وقتی جای گزینه‌ها یا ترتیب سؤال‌ها عوض شود.</p>'],
     install:['نصب روی گوشی',
-      (pf.ios?'<p>در Safari دکمه‌ی Share (مربع با فلش رو به بالا) را بزنید و «Add to Home Screen» را انتخاب کنید.</p><p>بدون نصب، آیفون ممکن است بعد از مدتی استفاده نکردن، داده‌های اپ و پیشرفت شما را پاک کند.</p>'
-       :pf.android?'<p>از منوی سه‌نقطه‌ی Chrome گزینه‌ی «Install app» یا «Add to Home screen» را بزنید. اگر زبان گوشی فارسی است، همین گزینه «نصب برنامه» یا «افزودن به صفحه اصلی» نوشته شده است.</p>'
-       :'<p><b>اندروید:</b> منوی سه‌نقطه‌ی Chrome و «Install app» یا «Add to Home screen» (در گوشی فارسی: «نصب برنامه»).</p><p><b>آیفون:</b> دکمه‌ی Share در Safari و «Add to Home Screen».</p>')+
+      (pf.ios?'<p>در Safari دکمه‌ی Share (مربع با فلش رو به بالا) را بزنید و «⁨Add to Home Screen⁩» را انتخاب کنید.</p><p>بدون نصب، آیفون ممکن است بعد از مدتی استفاده نکردن، داده‌های اپ و پیشرفت شما را پاک کند.</p>'
+       :pf.android?'<p>از منوی سه‌نقطه‌ی Chrome گزینه‌ی «⁨Install app⁩» یا «⁨Add to Home screen⁩» را بزنید. اگر زبان گوشی فارسی است، همین گزینه «نصب برنامه» یا «افزودن به صفحه اصلی» نوشته شده است.</p>'
+       :'<p><b>اندروید:</b> منوی سه‌نقطه‌ی Chrome و «⁨Install app⁩» یا «⁨Add to Home screen⁩» (در گوشی فارسی: «نصب برنامه»).</p><p><b>آیفون:</b> دکمه‌ی Share در Safari و «⁨Add to Home Screen⁩».</p>')+
       '<p>بعد از نصب، اپ مثل یک برنامه‌ی معمولی و بدون اینترنت باز می‌شود.</p>'],
     sound:['صدا در آیفون پخش نمی‌شود',
       '<p>اگر در سؤال‌های سلفژ صدایی نمی‌شنوید، کلید بی‌صدای کنار گوشی را خاموش کنید و صدای گوشی را بالا ببرید.</p>'],
@@ -2486,7 +2496,16 @@ function tourRender(){
   try{ $('tourGo').focus({preventScroll:true}); }catch(e){}
 }
 function tourOpen(steps, key){
-  TOUR=steps||TOUR_MAIN; TOUR_KEY=key||'music-quiz-tour-v1'; TOUR_HOME=!steps;
+  if(!steps){
+    var pf=platform(), main=TOUR_MAIN.slice();
+    if(!pf.installed && (pf.ios||pf.android)){
+      var bsel=document.querySelector('[data-act="hb-ios"]')?'[data-act="hb-ios"]':document.querySelector('[data-act="hb-android"]')?'[data-act="hb-android"]':document.querySelector('#view [data-act="install"]')?'#view [data-act="install"]':null;
+      main.splice(main.length-1,0,{sel:bsel, pad:6, r:14, h:'نصب روی گوشی',
+        p:pf.ios?'در Safari دکمه‌ی Share (مربع با فلش رو به بالا) و بعد «⁨Add to Home Screen⁩» را بزنید. بدون نصب، آیفون ممکن است بعد از مدتی پیشرفت شما را پاک کند.'+(bsel?' «چطور؟» همین‌جا قدم‌به‌قدم نشان می‌دهد.':'')
+          :'از منوی سه‌نقطه‌ی Chrome «⁨Install app⁩» یا «نصب برنامه» را بزنید تا اپ بدون اینترنت و مثل یک برنامه‌ی معمولی باز شود.'+(bsel?' دکمه‌ی همین‌جا هم همین کار را می‌کند.':'')});
+    }
+    steps=main; key='music-quiz-tour-v1'; TOUR=steps; TOUR_KEY=key; TOUR_HOME=true;
+  } else { TOUR=steps; TOUR_KEY=key||'music-quiz-tour-v1'; TOUR_HOME=false; }
   if(TOUR_HOME && V.name!=='home') go('home');
   TOUR_I=0; $('tour').innerHTML=''; $('tour').hidden=false; tourRender(); syncGuard();
   track('tutorial_begin',{tour:TOUR_KEY.replace('music-quiz-','')});
