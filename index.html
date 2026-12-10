@@ -1413,6 +1413,12 @@ function seedLedger(){
   }); });
   S.stv=13; save();
 }
+/* یک بار: آزمون‌های قبل از نسخه‌ی ۱۳ کلید جواب ندارند؛ چون نسخه‌ی ۱۳ سؤال‌ها را عوض نمی‌کند، کلید فعلی همان کلید روز آزمون است */
+function backfillExamKeys(){
+  if(S.hk) return;
+  (S.hist||[]).forEach(function(x){ (x.it||[]).forEach(function(p){ if(p[2]==null && QBY[p[0]]) p[2]=QBY[p[0]].answer; }); });
+  S.hk=1; save();
+}
 function edChip(q){ return (S.edit && S.edit[q.id]) ? '<span class="chip new" title="جواب این سؤال در به‌روزرسانی اخیر اصلاح شد">اصلاح‌شده</span>' : ''; }
 function curTopic(cat){
   S.cur=S.cur||{}; var L=topicList(cat), t=S.cur[cat];
@@ -1756,8 +1762,11 @@ function histItem(e){
 function openHist(i){
   var x=S.hist[i]; if(!x || !x.it) return;
   var byT=x.kind==='cat' && x.cat && hasTopics(x.cat), per={}, items=[];
-  x.it.forEach(function(p){ var q=QBY[p[0]]; if(!q) return; var pk=byT?dTopic(q):q.cat, c=per[pk]||(per[pk]={ok:0,wrong:0,total:0}); c.total++; if(p[1]!=null){ if(p[1]===q.answer) c.ok++; else c.wrong++; } items.push({id:p[0], pick:p[1]}); });
-  R={past:true, cat:x.cat||null, byT:byT, title:isFull(x)?'آزمون جامع':x.title, kind:x.kind, total:x.total, ok:x.ok, wrong:x.wrong||0, blank:x.blank||0, pct:x.pct, neg:!!x.neg, per:per, items:items, used:(x.min||0)*60, timeUp:false};
+  /* نسخه‌ی ۱۳: هر آزمون کلید جواب‌های همان روز را دارد (سومین مورد). درست/غلط هر سؤال با همان کلید سنجیده می‌شود
+     تا با نمره‌ی ثبت‌شده بخواند؛ اگر جواب سؤالی بعداً اصلاح شده باشد، کنارش گفته می‌شود. سؤال حذف‌شده شمرده و گفته می‌شود. */
+  var gone=0;
+  x.it.forEach(function(p){ var q=QBY[p[0]]; if(!q){ gone++; return; } var key=p[2]!=null?p[2]:q.answer, pk=byT?dTopic(q):q.cat, c=per[pk]||(per[pk]={ok:0,wrong:0,total:0}); c.total++; if(p[1]!=null){ if(p[1]===key) c.ok++; else c.wrong++; } items.push({id:p[0], pick:p[1], key:key, ch:key!==q.answer}); });
+  R={past:true, cat:x.cat||null, byT:byT, title:isFull(x)?'آزمون جامع':x.title, kind:x.kind, total:x.total, ok:x.ok, wrong:x.wrong||0, blank:x.blank||0, pct:x.pct, neg:!!x.neg, per:per, items:items, gone:gone, used:(x.min||0)*60, timeUp:false};
   go('result');
 }
 
@@ -2125,7 +2134,7 @@ function finishExam(timeUp){
   var total=E.ids.length, pct=score(ok,wrong,total,S.neg);
   R={cat:E.cat||null, byT:byT, title:E.title, kind:E.kind, total:total, ok:ok, wrong:wrong, blank:total-ok-wrong, pct:pct, neg:S.neg, per:per, items:items,
      used:Math.min(E.dur, Math.round((Date.now()-E.start)/1000)), timeUp:!!timeUp};
-  S.hist.unshift({d:Date.now(), kind:E.kind, title:E.title, cat:E.cat||null, pct:Math.round(pct*10)/10, ok:ok, total:total, wrong:wrong, blank:total-ok-wrong, min:Math.max(1,Math.round(Math.min(E.dur,(Date.now()-E.start)/1000)/60)), neg:!!S.neg, it:items.map(function(o){ return [o.id, o.pick]; })});
+  S.hist.unshift({d:Date.now(), kind:E.kind, title:E.title, cat:E.cat||null, pct:Math.round(pct*10)/10, ok:ok, total:total, wrong:wrong, blank:total-ok-wrong, min:Math.max(1,Math.round(Math.min(E.dur,(Date.now()-E.start)/1000)/60)), neg:!!S.neg, it:items.map(function(o){ return [o.id, o.pick, QBY[o.id]?QBY[o.id].answer:null]; })});
   track('exam_done',{kind:E.kind, section:E.cat||'all', score:Math.round(pct), total:total, correct:ok, wrong:wrong, blank:total-ok-wrong, minutes:Math.round(R.used/60), time_up:timeUp?1:0, negative:S.neg?1:0});
   /* از هر نوع (جامع و آزمون بخش) آخرین ۲۰ تا نگه داشته می‌شود */
   var keep={full:0, cat:0}; S.hist=S.hist.filter(function(x){ return ++keep[isFull(x)?'full':'cat']<=20; }); S.exam=null; save();
@@ -2155,15 +2164,18 @@ function resultView(){
   } else if(R.wrong && !R.past) h+='<p class="note num">'+fa(R.wrong)+' غلط به «غلط‌ها» اضافه شد و نمره در «سابقه» ثبت شد.</p>';
   var bad=R.wrong+R.blank;
   h+='<div class="head"><h2>مرور پاسخ‌ها</h2>'+(bad?'<span class="note num">'+fa(bad)+' غلط و بی‌جواب اول</span>':'')+'</div>';
-  var rk=function(it){ var q=QBY[it.id]; return it.pick==null?1:it.pick===q.answer?2:0; };
+  var kOf=function(it){ return it.key!=null?it.key:QBY[it.id].answer; };
+  if(R.gone) h+='<p class="note num">'+fa(R.gone)+' سؤال از این آزمون بعداً از بانک سؤال حذف شد و اینجا نشان داده نمی‌شود. نمره همان نمره‌ی روز آزمون است.</p>';
+  var rk=function(it){ return it.pick==null?1:it.pick===kOf(it)?2:0; };
   var revItems=R.items.map(function(it,i){ return {it:it, i:i}; }).sort(function(a,b){ return rk(a.it)-rk(b.it) || a.i-b.i; });
   h+=revItems.map(function(o){ var it=o.it, i=o.i;
-    var q=QBY[it.id], st=it.pick==null?'na':it.pick===q.answer?'ok':'no';
+    var q=QBY[it.id], st=it.pick==null?'na':it.pick===kOf(it)?'ok':'no';
     return '<details class="rev"'+(V.open===q.id?' open':'')+'><summary><span class="m '+st+'" role="img" aria-label="'+(st==='ok'?'درست':st==='no'?'غلط':'بی‌جواب')+'">'+MARK_ST[st]+'</span><span class="num" style="flex:1">'+fa(i+1)+'. '+esc(q.q)+'</span>'+(S.star[q.id]?'<span class="bm on" style="width:22px;height:22px" role="img" aria-label="نشان‌شده">'+MARK_SVG+'</span>':'')+'</summary><div class="in">'+
       (q.audio?playBtn(q.id):'')+
       qExtra(q,1)+
       '<div>جواب شما: '+(it.pick==null?'بی‌جواب':optText(q,it.pick))+'</div>'+
       '<div>جواب درست: <b>'+optText(q,q.answer)+'</b></div>'+
+      (it.ch?'<div class="note">جواب این سؤال بعد از این آزمون اصلاح شد. در نمره‌ی آن روز، «'+optText(q,it.key)+'» درست حساب شده بود.</div>':'')+
       (q.explain?'<div class="note">'+esc(q.explain)+'</div>':'')+
       '<div style="display:flex;align-items:center;gap:4px;margin-inline-start:-8px">'+starBtn(q.id)+'<span class="note" style="flex:1">'+(S.star[q.id]?'نشان‌شده':'نشان‌گذاری')+'</span>'+qCodeLine(q)+'</div></div></details>';
   }).join('');
@@ -2534,6 +2546,7 @@ function regradeAtStart(){
 }
 try{ regradeAtStart(); }catch(e){}
 try{ seedLedger(); }catch(e){}
+try{ backfillExamKeys(); }catch(e){}
 render();
 
 /* ── صفحه‌ی ورود ──
