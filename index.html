@@ -741,6 +741,17 @@ b.okc{color:var(--good)}b.bad{color:var(--bad)}.row .sub b{font-weight:700}
 .hero .bar{background:linear-gradient(180deg,#1f3fa6 0%,#3556c9 70%,#4a62d8 100%)}
 .chips .btn.on,.stchip.on,.opt.sel .k,.hchart i.on{background:var(--grad);border-color:transparent;color:#fff}
 .row.here,.tcard.here,.card.infoc,.explain.info,.sr-topic,.opt.sel{background:linear-gradient(135deg,var(--accent-soft),var(--surface))}
+
+/* پنجره‌ی پایین صفحه: سربرگ ثابت با دکمه‌ی بستن، و فاصله از بالای صفحه تا معلوم باشد پنجره کجا شروع می‌شود */
+.dlg.sheet .box{max-height:calc(100% - 64px - env(safe-area-inset-top));padding-top:0}
+.shd{position:sticky;top:0;z-index:1;background:var(--surface);padding:10px 0 8px;margin:0 -2px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid transparent}
+.shd{align-self:stretch;width:100%;box-sizing:border-box}
+.shr{display:flex;align-items:center;gap:10px;width:100%}.shr h2{flex:1 1 auto;min-width:0;margin:0;text-align:right}
+.shx{width:40px;height:40px;border-radius:12px;border:0;background:var(--bg);color:var(--muted);display:grid;place-items:center;flex:none;padding:0;cursor:pointer}
+.shx svg{width:18px;height:18px}
+/* فهرست بخش‌ها (طرح ۸) */
+.tst.st0{display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,var(--accent-soft),var(--surface));border:1.5px solid #c3ccea;color:var(--accent);font-size:11px;font-weight:800;box-sizing:border-box}
+.row.here .name{font-weight:800}
 </style>
 <nav class="tabs" id="tabs" aria-label="بخش‌های اصلی"><div class="in"><i class="ind" id="tabInd" aria-hidden="true"></i>
   <button class="tab" data-act="tab" data-tab="home" aria-current="page">
@@ -759,7 +770,7 @@ b.okc{color:var(--good)}b.bad{color:var(--bad)}.row .sub b{font-weight:700}
   </div>
 </div>
 <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-label="راهنمای آغازین"></div>
-<div class="dlg sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="box"><div class="grab" aria-hidden="true"></div><h2 id="sheetT"></h2><div id="sheetB"></div><div class="btns" id="sheetBtns"></div></div></div>
+<div class="dlg sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="box"><div class="shd"><div class="grab" aria-hidden="true"></div><div class="shr"><h2 id="sheetT"></h2><button class="shx" data-act="sh-close" aria-label="بستن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div id="sheetB"></div><div class="btns" id="sheetBtns"></div></div></div>
 <div class="dlg" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
   <div class="box news">
     <h2 id="newsT"></h2>
@@ -816,7 +827,7 @@ function stat(cat){
 }
 function bar3(st){
   var g=st.total? st.ok/st.total*100 : 0, r=st.total? st.wrong.length/st.total*100 : 0;
-  return '<div class="meter3" role="img" aria-label="'+fa(st.ok)+' بلد، '+fa(st.wrong.length)+' غلط، '+fa(st.unseen.length)+' مانده"><i class="g" style="width:'+g+'%"></i><i class="r" style="width:'+r+'%"></i></div>';
+  return '<div class="meter3" role="img" aria-label="'+fa(st.ok)+' درست، '+fa(st.wrong.length)+' غلط، '+fa(st.unseen.length)+' مانده"><i class="g" style="width:'+g+'%"></i><i class="r" style="width:'+r+'%"></i></div>';
 }
 /* مسیر تمرین: سوال‌ها به ترتیب بانک، در مرحله‌های STAGE تایی */
 var STAGE=(BANK.settings && BANK.settings.stageSize) || 10;
@@ -1127,7 +1138,7 @@ function render(){
   if(V.name==='home'){ setBar('آزمون موسیقی', false, true); html=homeView(); }
   else if(V.name==='section'){ setBar(SBY[V.cat].title, true); html=sectionView(V.cat); }
   else if(V.name==='practice'){ setBar(P.title, true); html=P.mode==='learn'?learnView():practiceView(); }
-  else if(V.name==='pdone'){ setBar(P.mode==='learn'?SBY[P.cat].title+' · مرحله تمام شد':P.mode==='set'?'کارنامه':P.title, true); html=P.mode==='learn'?learnDone():P.mode==='set'?setDone():practiceDone(); }
+  else if(V.name==='pdone'){ setBar(P.mode==='learn'?SBY[P.cat].title+'، مرحله تمام شد':P.mode==='set'?'کارنامه':P.title, true); html=P.mode==='learn'?learnDone():P.mode==='set'?setDone():practiceDone(); }
   else if(V.name==='answers'){ setBar('جواب و توضیح غلط‌ها', true); html=answersView(); }
   else if(V.name==='wrongs'){ setBar('غلط‌ها', true); html=groupPage('bad'); }
   else if(V.name==='stars'){ setBar('نشان‌شده‌ها', true); html=groupPage('star'); }
@@ -1222,7 +1233,7 @@ function roundSub(pl){
   if(pl.nOk) return [pl.nNew?fa(pl.nNew)+' تازه':'', pl.nRev?fa(pl.nRev)+' غلط':'', fa(pl.nOk)+' مرور'].filter(Boolean).join('، ');
   return !pl.nNew ? 'همه مرور غلط‌ها' : !pl.nRev ? 'همه تازه' : fa(pl.nNew)+' تازه، '+fa(pl.nRev)+' مرور';
 }
-function roundLine(pl, big){ return fa(pl.total)+' سؤال'+(big && pl.nTop>1?' از '+fa(pl.nTop)+' موضوع':'')+' · '+roundSub(pl); }
+function roundLine(pl, big){ return fa(pl.total)+' سؤال'+(big && pl.nTop>1?' از '+fa(pl.nTop)+' موضوع':'')+'، '+roundSub(pl); }
 function secDone(cat){ var st=stat(cat); return st.total && !st.unseen.length && !st.wrong.length; }
 function segsHtml(ids, done, cur){
   return '<div class="segs" aria-hidden="true">'+ids.map(function(id,k){ var d=done[k], c=d!=null?(d===QBY[id].answer?'g':'r'):(k===cur?'c':''); return '<i class="'+c+'"></i>'; }).join('')+'</div>';
@@ -1238,7 +1249,7 @@ function ringL(p, label, txt, dash){
 }
 function miniRing(p){
   var r=15, C=2*Math.PI*r;
-  return '<svg class="tst" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="'+r+'" fill="none" stroke="var(--accent-soft)" stroke-width="4"/><circle cx="20" cy="20" r="'+r+'" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+(C*p/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 20 20)"/><text x="20" y="24" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)" font-family="Vazirmatn,sans-serif">'+fa(Math.round(p))+'٪</text></svg>';
+  return '<svg class="tst" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="mqrg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f3fa6"/><stop offset="1" stop-color="#5066db"/></linearGradient></defs><circle cx="20" cy="20" r="'+r+'" fill="var(--surface)" stroke="var(--accent-soft)" stroke-width="4.5"/><circle cx="20" cy="20" r="'+r+'" fill="none" stroke="url(#mqrg)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="'+Math.max(1.5,C*p/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 20 20)"/><text x="20" y="24.2" text-anchor="middle" font-size="11" font-weight="800" fill="var(--accent)" font-family="Vazirmatn,sans-serif">'+fa(Math.round(p))+'٪</text></svg>';
 }
 var TIMER_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5"/></svg>';
 var PLAYC_SVG='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6.5v11L7.5 12z"/></svg>';
@@ -1251,7 +1262,7 @@ var XX_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function mastered(x){ var a=accOf(x); return x.total && x.seen===x.total && a!=null && a>=90; }
 function tStatus(x){
   if(mastered(x)) return '<span class="tst ok">'+CHECK_SVG+'</span>';
-  if(!x.seen) return '<svg class="tst none" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="3.5" stroke-dasharray="2.5 3.5"/></svg>';
+  if(!x.seen) return '<span class="tst st0" aria-hidden="true">شروع</span>';
   return miniRing(x.seen/x.total*100);
 }
 function estTime(n){ var m=Math.round(n*1.4); if(m<=90) return 'حدود '+fa(Math.max(5,Math.round(m/5)*5))+' دقیقه'; return 'حدود '+fa(Math.round(m/60))+' ساعت'; }
@@ -1274,13 +1285,13 @@ function examCard(cat, st){
   var E=S.exam;
   if(E && E.kind==='cat' && E.cat===cat){
     var rm=remain(), an=Object.keys(E.pick).length;
-    if(rm>0) return '<div class="card warn"><div class="ct"><span class="ico yl">'+TIMER_SVG+'</span><div class="body"><b class="t">آزمون بخش نیمه‌تمام</b><div class="s num">'+fa(an)+' از '+fa(E.ids.length)+' جواب داده شده · '+fa(Math.ceil(rm/60))+' دقیقه مانده</div></div></div>'+
+    if(rm>0) return '<div class="card warn"><div class="ct"><span class="ico yl">'+TIMER_SVG+'</span><div class="body"><b class="t">آزمون بخش نیمه‌تمام</b><div class="s num">'+fa(an)+' از '+fa(E.ids.length)+' جواب داده شده، '+fa(Math.ceil(rm/60))+' دقیقه مانده</div></div></div>'+
       '<div class="btns"><button class="btn primary" data-act="resume">ادامه‌ی آزمون</button><button class="btn" data-act="discard">لغو آزمون</button></div><div class="s">زمان آزمون در نبودن شما هم جلو می‌رود.</div></div>';
     return '<div class="card warn"><div class="ct"><span class="ico yl">'+TIMER_SVG+'</span><div class="body"><b class="t">زمان آزمون بخش تمام شد</b><div class="s">نمره‌اش را ببینید</div></div><button class="btn small primary" data-act="ex-timeup">دیدن نمره</button></div></div>';
   }
   if(secDone(cat)) return '';
   var n=Math.min(10, st.total);
-  return '<button class="card ct" data-act="ex-setup" data-cat="'+cat+'"><span class="ico yl">'+TIMER_SVG+'</span><div class="body"><b class="t">آزمون بخش</b><div class="s num">'+fa(n)+' سؤال · حدود '+fa(Math.round(n*1.5))+' دقیقه · موضوع و تعداد را خودتان انتخاب کنید</div></div>'+CHEV+'</button>';
+  return '<button class="card ct" data-act="ex-setup" data-cat="'+cat+'"><span class="ico yl">'+TIMER_SVG+'</span><div class="body"><b class="t">آزمون بخش</b><div class="s num">'+fa(n)+' سؤال، حدود '+fa(Math.round(n*1.5))+' دقیقه، موضوع و تعداد را خودتان انتخاب کنید</div></div>'+CHEV+'</button>';
 }
 function sheetHead(icon, title, sub){
   return '<div class="shd">'+icon+'<div class="body"><b>'+esc(title)+'</b><div class="s num">'+sub+'</div></div><button class="icon-btn x" data-act="sh-close" aria-label="بستن">'+XX_SVG+'</button></div>';
@@ -1296,7 +1307,7 @@ function exMix(pool, n){
 function exSheet(){
   var cat=XS.cat, tps=dTopics(cat), sel=Object.keys(XS.sel), pool=exPool(), counts=[10,20,30];
   if(XS.n>pool.length){ var ok=counts.filter(function(c){return c<=pool.length;}); XS.n=ok.length?ok[ok.length-1]:pool.length; }
-  var n=XS.n, body=sheetHead('<span class="ico yl big">'+TIMER_SVG+'</span>', 'آزمون بخش', esc(SBY[cat].title)+' · با نمره، مثل جلسه‌ی آزمون');
+  var n=XS.n, body=sheetHead('<span class="ico yl big">'+TIMER_SVG+'</span>', 'آزمون بخش', esc(SBY[cat].title)+'، با نمره، مثل جلسه‌ی آزمون');
   if(tps.length){
     body+='<div class="head"><h2>موضوع‌ها</h2><span class="note num accn">'+(sel.length?fa(sel.length)+' از '+fa(tps.length)+' انتخاب شده':'همه')+'</span></div><div class="chips tchips">'+
       '<button class="btn small'+(sel.length?'':' on')+'" data-act="xs-t" data-t="">همه</button>'+tps.map(function(t){ return '<button class="btn small'+(XS.sel[t.name]?' on':'')+'" data-act="xs-t" data-t="'+esc(t.name)+'">'+esc(t.name)+'</button>'; }).join('')+'</div>';
@@ -1304,7 +1315,7 @@ function exSheet(){
   body+='<div class="head"><h2>تعداد سؤال</h2></div><div class="seg3">'+counts.map(function(c){ return '<button class="btn num'+(c===n?' on':'')+'" data-act="xs-n" data-n="'+c+'"'+(c>pool.length?' disabled':'')+'>'+fa(c)+'</button>'; }).join('')+'</div>';
   var off=counts.filter(function(c){return c>pool.length;})[0];
   if(off) body+='<p class="note warnc num">'+(sel.length===1?'موضوع «'+esc(sel[0])+'» فقط '+fa(pool.length)+' سؤال دارد.':sel.length?'موضوع‌های انتخاب‌شده '+fa(pool.length)+' سؤال دارند.':'این بخش '+fa(pool.length)+' سؤال دارد.')+(sel.length?' برای '+fa(off)+' سؤال موضوع دیگری هم انتخاب کنید.':'')+'</p>';
-  body+='<div class="kv num"><div><span>سؤال‌ها</span><b>'+fa(n)+' سؤال'+(tps.length?' از '+fa(sel.length||tps.length)+' موضوع':'')+'</b></div><div><span>زمان</span><b>'+fa(Math.round(n*1.5))+' دقیقه</b></div><div><span>نمره‌ی منفی</span><b>'+(S.neg?'روشن':'خاموش')+' · در تنظیمات</b></div></div>';
+  body+='<div class="kv num"><div><span>سؤال‌ها</span><b>'+fa(n)+' سؤال'+(tps.length?' از '+fa(sel.length||tps.length)+' موضوع':'')+'</b></div><div><span>زمان</span><b>'+fa(Math.round(n*1.5))+' دقیقه</b></div><div><span>نمره‌ی منفی</span><b>'+(S.neg?'روشن':'خاموش')+'، در تنظیمات</b></div></div>';
   body+='<button class="btn primary wide big" data-act="xs-go"><span class="pl">'+PLAYC_SVG+'</span>شروع آزمون</button>';
   body+='<button class="slink c" data-act="help" data-k="modes">نمره‌ی منفی و انواع آزمون چیست؟</button>';
   /* نکته‌ی یک‌باره‌ی آزمون بخش (G) */
@@ -1315,7 +1326,7 @@ function exSheet(){
 function exOpen(cat, topic){ XS={cat:cat, sel:{}, n:20}; if(topic) XS.sel[topic]=1; exSheet(); }
 function exBusy(fn){
   var E=S.exam, rm=remain();
-  sheetOpen('یک آزمون دیگر هنوز باز است','<p>در هر زمان فقط یک آزمون می‌تواند باز باشد.</p><div class="card warn"><div class="ct"><span class="ico yl">'+TIMER_SVG+'</span><div class="body"><b class="t">'+esc(E.title)+'</b><div class="s num">'+fa(Object.keys(E.pick).length)+' از '+fa(E.ids.length)+' جواب داده شده · '+(rm>0?fa(Math.ceil(rm/60))+' دقیقه مانده':'زمانش تمام شده')+'</div></div></div></div>',
+  sheetOpen('یک آزمون دیگر هنوز باز است','<p>در هر زمان فقط یک آزمون می‌تواند باز باشد.</p><div class="card warn"><div class="ct"><span class="ico yl">'+TIMER_SVG+'</span><div class="body"><b class="t">'+esc(E.title)+'</b><div class="s num">'+fa(Object.keys(E.pick).length)+' از '+fa(E.ids.length)+' جواب داده شده، '+(rm>0?fa(Math.ceil(rm/60))+' دقیقه مانده':'زمانش تمام شده')+'</div></div></div></div>',
     [['sh-resume','ادامه‌ی همان آزمون','primary'],['xs-clear','پاکش کن و آزمون تازه','danger']]);
   EXB=fn;
 }
@@ -1510,7 +1521,7 @@ function startLearn(cat, topic, fresh){
   }
   if(!ids.length){ go('section',{cat:cat}); return; }
   var i=0; while(i<ids.length-1 && done[i]!=null) i++;
-  P={cat:cat, from:'section', mode:'learn', topic:topic, k:tp.cur, M:tp.M, title:SBY[cat].title+' · '+(topic===SBY[cat].title?'مرحله‌ی '+fa(tp.cur+1):topic), ids:ids, rev:rev, i:i, done:done, ok:ok, missed:missed, isNew:{}, wasW:{}, stage:0, stages:0};
+  P={cat:cat, from:'section', mode:'learn', topic:topic, k:tp.cur, M:tp.M, title:SBY[cat].title+'، '+(topic===SBY[cat].title?'مرحله‌ی '+fa(tp.cur+1):topic), ids:ids, rev:rev, i:i, done:done, ok:ok, missed:missed, isNew:{}, wasW:{}, stage:0, stages:0};
   ids.forEach(function(id){ var a=S.ans[id]; if(!a) P.isNew[id]=1; else if(!a.c) P.wasW[id]=1; });
   learnSave(); go('practice');
 }
@@ -1520,13 +1531,13 @@ function learnFinish(){ S.rc[P.cat]=(S.rc[P.cat]||0)+1; delete S.rnd[P.cat]; sav
 function learnView(){
   var q=QBY[P.ids[P.i]], pick=P.done[P.i], done=pick!=null, n=P.ids.length, last=P.i===n-1, ok=done && pick===q.answer;
   var SET=P.mode==='set', R0=SET?1:0, isRev=!SET && P.rev && P.rev[q.id], ww=!!(P.wasW||{})[q.id];
-  var hd=SET ? 'سؤال '+fa(P.i+1)+' از '+fa(n) : 'مرحله‌ی '+fa(P.k+1)+' از '+fa(P.M)+' · سؤال '+fa(P.i+1)+' از '+fa(n);
+  var hd=SET ? 'سؤال '+fa(P.i+1)+' از '+fa(n) : 'مرحله‌ی '+fa(P.k+1)+' از '+fa(P.M)+'، سؤال '+fa(P.i+1)+' از '+fa(n);
   var h='<div class="qcard"><div class="lhead"><b class="num" style="flex:1">'+hd+'</b>';
   if(!SET){ var x=stageStat(topicProg(P.cat,P.topic).stages[P.k]); h+='<span class="chip okchip num">'+fa(x.c)+' درست</span>'; }
   h+=starBtn(q.id)+'</div>';
   if(SET) h+=segsHtml(P.ids, P.done, P.i);
   else h+=stageBar(P.cat, P.topic, P.k, P)+'<div class="note num sneed">'+needLine(P.cat,P.topic,P.k)+'</div>';
-  h+='<div class="chips"><span class="chip">'+esc(q.topic||OTHER)+'</span>'+edChip(q,1)+(SET?(P.kind==='bad'?'<span class="chip rev">غلط</span>':'<span class="chip">نشان‌شده</span>'):isRev?'<span class="chip rev">مرور · در نمره‌ی مرحله حساب نمی‌شود</span>':P.isNew[q.id]?'<span class="chip new">سؤال تازه</span>':'<span class="chip rev">دوباره</span>')+'</div>';
+  h+='<div class="chips"><span class="chip">'+esc(q.topic||OTHER)+'</span>'+edChip(q,1)+(SET?(P.kind==='bad'?'<span class="chip rev">غلط</span>':'<span class="chip">نشان‌شده</span>'):isRev?'<span class="chip rev">مرور، در نمره‌ی مرحله حساب نمی‌شود</span>':P.isNew[q.id]?'<span class="chip new">سؤال تازه</span>':'<span class="chip rev">دوباره</span>')+'</div>';
   if(q.audio) h+=playBtn(q.id);
   P.ord=P.ord||{}; if(!P.ord[P.i]) P.ord[P.i]=optOrder(q);
   h+=qBody(q)+optsHtml(q, done?pick:null, done, P.ord[P.i], true);
@@ -1551,13 +1562,13 @@ function learnDone(){
     /* مرحله‌ی بعد از روی tp.cur، نه k+1: اگر مرحله‌های بعدی از قبل تمام شده باشند (مثلاً بعد از جابه‌جایی موضوع در به‌روزرسانی)، از رویشان رد می‌شویم */
     var fin=tp.done, nt=fin?nextTopic(cat,t):null, nk=tp.cur, sk=[];
     for(var j=k+1;j<(fin?tp.M:nk);j++) sk.push(j);
-    h+='<div class="shero c">'+ring+starsHtml(tp.sp[k],true)+'<h2>'+(fin?(tname?esc(tname)+' تمام شد':'همه‌ی مرحله‌ها تمام شد'):'مرحله‌ی '+fa(nk+1)+' باز شد')+'</h2><p class="num">'+(tname?esc(tname)+' · ':'')+'مرحله‌ی '+fa(k+1)+' از '+fa(tp.M)+' تمام شد'+(wrong?' · '+fa(wrong)+' غلط بعداً برمی‌گردد':'')+'</p></div>';
+    h+='<div class="shero c">'+ring+starsHtml(tp.sp[k],true)+'<h2>'+(fin?(tname?esc(tname)+' تمام شد':'همه‌ی مرحله‌ها تمام شد'):'مرحله‌ی '+fa(nk+1)+' باز شد')+'</h2><p class="num">'+(tname?esc(tname)+'، ':'')+'مرحله‌ی '+fa(k+1)+' از '+fa(tp.M)+' تمام شد'+(wrong?'، '+fa(wrong)+' غلط بعداً برمی‌گردد':'')+'</p></div>';
     if(sk.length) h+='<div class="card infoc num">'+(sk.length===1?'مرحله‌ی '+fa(sk[0]+1)+' هم':'مرحله‌های '+fa(sk[0]+1)+' تا '+fa(sk[sk.length-1]+1)+' هم')+' با جواب‌های قبلی شما تمام شد.</div>';
     if(!fin){
       var nx=stageStat(tp.stages[nk]), nre=nx.u===0 && nx.w>0, nlast=nk>=tp.M-1;
-      h+='<div class="lvup"><span class="lk">'+LOCK_SVG+'</span><div><b>مرحله‌ی '+fa(nk+1)+' باز شد</b><div class="num">'+fa(nx.n)+' سؤال'+(nx.c?' · '+fa(nx.c)+' تا از قبل درست':'')+' · '+fa(nx.thr)+' درست لازم است</div></div></div>';
-      if(nre) h+='<button class="btn primary wide big twol" data-act="learn-next" data-cat="'+cat+'"><span class="pl">'+RETRY_SVG+'</span><b>تلاش دوباره‌ی مرحله‌ی '+fa(nk+1)+' · '+fa(nx.n-nx.c)+' سؤال</b><small class="num">'+fa(nx.thr-nx.c)+' درست تا '+(nlast?'پایان موضوع':'مرحله‌ی '+fa(nk+2))+'</small></button>';
-      else h+='<button class="btn primary wide big twol" data-act="learn-next" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>شروع مرحله‌ی '+fa(nk+1)+'</b><small class="num">'+fa(nx.n-nx.c)+' سؤال'+(nx.c?' · '+fa(nx.c)+' از قبل درست':'')+'</small></button>';
+      h+='<div class="lvup"><span class="lk">'+LOCK_SVG+'</span><div><b>مرحله‌ی '+fa(nk+1)+' باز شد</b><div class="num">'+fa(nx.n)+' سؤال'+(nx.c?'، '+fa(nx.c)+' تا از قبل درست':'')+'، '+fa(nx.thr)+' درست لازم است</div></div></div>';
+      if(nre) h+='<button class="btn primary wide big twol" data-act="learn-next" data-cat="'+cat+'"><span class="pl">'+RETRY_SVG+'</span><b>تلاش دوباره‌ی مرحله‌ی '+fa(nk+1)+'، '+fa(nx.n-nx.c)+' سؤال</b><small class="num">'+fa(nx.thr-nx.c)+' درست تا '+(nlast?'پایان موضوع':'مرحله‌ی '+fa(nk+2))+'</small></button>';
+      else h+='<button class="btn primary wide big twol" data-act="learn-next" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>شروع مرحله‌ی '+fa(nk+1)+'</b><small class="num">'+fa(nx.n-nx.c)+' سؤال'+(nx.c?'، '+fa(nx.c)+' از قبل درست':'')+'</small></button>';
     } else if(nt){
       var np=topicProg(cat,nt);
       h+='<div class="lvup"><span class="lk">'+TROPHY_SVG+'</span><div><b>'+esc(tname||SBY[cat].title)+' تمام شد</b><div class="num">'+fa(tp.stars)+' ستاره از '+fa(tp.max)+'</div></div></div>';
@@ -1565,10 +1576,10 @@ function learnDone(){
     } else h+='<div class="ok-note ic">'+CHECK_SVG+'<span class="num">همه‌ی موضوع‌های این بخش تمام شد. حالا آزمون بخش را امتحان کنید.</span></div><button class="btn primary wide big" data-act="ex-setup" data-cat="'+cat+'">آزمون بخش، با نمره</button>';
   } else {
     var need=x.thr-x.c, left=x.n-x.c;
-    h+='<div class="shero c">'+ring+'<h2>هنوز '+fa(need)+' درست کم است</h2><p class="num">'+(tname?esc(tname)+' · ':'')+'برای باز شدن '+(lastStage?'پایان این موضوع':'مرحله‌ی '+fa(k+2))+' باید '+fa(x.thr)+' درست شود</p></div>';
+    h+='<div class="shero c">'+ring+'<h2>هنوز '+fa(need)+' درست کم است</h2><p class="num">'+(tname?esc(tname)+'، ':'')+'برای باز شدن '+(lastStage?'پایان این موضوع':'مرحله‌ی '+fa(k+2))+' باید '+fa(x.thr)+' درست شود</p></div>';
     h+='<div class="card">'+stageBar(cat,t,k,null)+'<div class="note num" style="display:flex;justify-content:space-between"><b class="okc">'+fa(x.c)+' درست</b><span>'+fa(need)+' درست دیگر لازم است</span></div></div>';
     h+='<div class="card infoc">سؤال‌های درست این مرحله حساب شده‌اند و دوباره پرسیده نمی‌شوند. فقط '+fa(left)+' سؤال باقی‌مانده دوباره می‌آید، به ترتیب تازه.</div>';
-    h+='<button class="btn primary wide big twol" data-act="learn-retry" data-cat="'+cat+'"><span class="pl">'+RETRY_SVG+'</span><b>تلاش دوباره · '+fa(left)+' سؤال</b><small class="num">'+fa(need)+' درست تا '+(lastStage?'پایان موضوع':'مرحله‌ی '+fa(k+2))+'</small></button>';
+    h+='<button class="btn primary wide big twol" data-act="learn-retry" data-cat="'+cat+'"><span class="pl">'+RETRY_SVG+'</span><b>تلاش دوباره، '+fa(left)+' سؤال</b><small class="num">'+fa(need)+' درست تا '+(lastStage?'پایان موضوع':'مرحله‌ی '+fa(k+2))+'</small></button>';
   }
   if(P.missed.length) h+='<button class="btn wide big" data-act="see-missed">'+(passed?'':'اول ')+'دیدن جواب و توضیح '+fa(P.missed.length)+' غلط</button>';
   h+='<button class="lnk c" data-act="section" data-cat="'+cat+'">بازگشت به '+esc(SBY[cat].title)+'</button>';
@@ -1581,22 +1592,22 @@ function learnCard(cat){
     var nt=nextTopic(cat,t);
     if(!nt) return '<div class="hcard col"><div class="ct"><span class="ico ok big">'+TROPHY_SVG+'</span><div class="body"><b class="t okc">همه‌ی مرحله‌ها تمام شد</b><div class="s num">'+(whole?fa(tp.stars)+' ستاره از '+fa(tp.max):'همه‌ی موضوع‌های این بخش')+'</div></div></div><button class="btn primary wide" data-act="ex-setup" data-cat="'+cat+'">آزمون بخش، با نمره</button><button class="btn wide" data-act="browse" data-cat="'+cat+'">مرور سؤال‌های دیده‌شده، مثل جزوه</button></div>';
     var np=topicProg(cat,nt);
-    return '<button class="hcard" data-act="topic-learn" data-cat="'+cat+'" data-t="'+esc(nt)+'"><span class="ico big okg">'+TROPHY_SVG+'</span><span class="body"><b class="t okc">شروع '+esc(nt)+'</b><span class="s num">'+(nm||esc(SBY[cat].title))+' تمام شد · '+fa(tp.stars)+' ستاره از '+fa(tp.max)+'</span><span class="s2 num">مرحله‌ی '+fa(np.cur+1)+' از '+fa(np.M)+' · '+fa(np.stages[np.cur].length)+' سؤال</span></span>'+CHEV+'</button>';
+    return '<button class="hcard" data-act="topic-learn" data-cat="'+cat+'" data-t="'+esc(nt)+'"><span class="ico big okg">'+TROPHY_SVG+'</span><span class="body"><b class="t okc">شروع '+esc(nt)+'</b><span class="s num">'+(nm||esc(SBY[cat].title))+' تمام شد، '+fa(tp.stars)+' ستاره از '+fa(tp.max)+'</span><span class="s2 num">مرحله‌ی '+fa(np.cur+1)+' از '+fa(np.M)+'، '+fa(np.stages[np.cur].length)+' سؤال</span></span>'+CHEV+'</button>';
   }
   var k=tp.cur, x=stageStat(tp.stages[k]), need=Math.max(0,x.thr-x.c), title, s1, s2, bar='', icon=BIGPLAY;
   var live=r && r.topic===t && r.k===k;
   if(live){
     var an=Object.keys(r.done).length;
-    title='ادامه‌ی '+(nm||'مرحله‌ی '+fa(k+1)); s1=(nm?'مرحله‌ی '+fa(k+1)+' از '+fa(tp.M)+' · ':'')+fa(an)+' از '+fa(r.ids.length)+' جواب داده';
-    s2='<b class="okc">'+fa(x.c)+' درست</b> · '+fa(need)+' درست دیگر لازم است';
+    title='ادامه‌ی '+(nm||'مرحله‌ی '+fa(k+1)); s1=(nm?'مرحله‌ی '+fa(k+1)+' از '+fa(tp.M)+'، ':'')+fa(an)+' از '+fa(r.ids.length)+' جواب داده';
+    s2='<b class="okc">'+fa(x.c)+' درست</b>، '+fa(need)+' درست دیگر لازم است';
     bar=stageBar(cat,t,k,{ids:r.ids, rev:r.rev||{}, done:r.done, i:-1});
   } else if(x.w>0 && x.u===0 && x.c<x.thr){
-    title='تلاش دوباره‌ی مرحله‌ی '+fa(k+1); s1=(nm?nm+' · ':'')+'فقط '+fa(x.n-x.c)+' سؤال باقی‌مانده می‌آید';
-    s2='<b class="okc">'+fa(x.c)+' از '+fa(x.n)+' درست</b> · '+fa(need)+' درست دیگر لازم است';
+    title='تلاش دوباره‌ی مرحله‌ی '+fa(k+1); s1=(nm?nm+'، ':'')+'فقط '+fa(x.n-x.c)+' سؤال باقی‌مانده می‌آید';
+    s2='<b class="okc">'+fa(x.c)+' از '+fa(x.n)+' درست</b>، '+fa(need)+' درست دیگر لازم است';
     bar=stageBar(cat,t,k,null); icon='<span class="ico g big">'+RETRY_SVG+'</span>';
   } else {
     var fresh=!topicProg(cat,t).stars && k===0 && !x.c && !x.w;
-    title=(fresh?'شروع ':'ادامه‌ی ')+(nm||'مرحله‌ی '+fa(k+1)); s1=(nm?'مرحله‌ی '+fa(k+1)+' از '+fa(tp.M)+' · ':'از '+fa(tp.M)+' مرحله · ')+fa(x.n)+' سؤال'+(x.c?' · '+fa(x.c)+' از قبل درست':'');
+    title=(fresh?'شروع ':'ادامه‌ی ')+(nm||'مرحله‌ی '+fa(k+1)); s1=(nm?'مرحله‌ی '+fa(k+1)+' از '+fa(tp.M)+'، ':'از '+fa(tp.M)+' مرحله، ')+fa(x.n)+' سؤال'+(x.c?'، '+fa(x.c)+' از قبل درست':'');
     s2=fa(x.thr)+' درست لازم است تا '+(k>=tp.M-1?'این موضوع تمام شود':'مرحله‌ی '+fa(k+2)+' باز شود');
   }
   return '<button class="hcard" data-act="learn" data-cat="'+cat+'">'+icon+'<span class="body"><b class="t">'+title+'</b><span class="s num">'+s1+'</span><span class="s2 num">'+s2+'</span>'+bar+'</span>'+CHEV+'</button>';
@@ -1620,21 +1631,21 @@ function sectionView(cat){
     h+=tps.map(function(t,i){ var x=stats[i], tp=topicProg(cat,t.name), on=cur===t.name && (st.seen||S.rnd[cat]);
       var stg='', chip=tp.done?'<span class="stchip d">تمام شد '+starsHtml(Math.round(tp.stars/Math.max(1,tp.M)))+'</span>':'<span class="stchip'+(on?' on':'')+'">مرحله‌ی '+fa(tp.cur+1)+' از '+fa(tp.M)+'</span>';
       return '<button class="tcard'+(on?' here':'')+'" data-act="topic-sheet" data-cat="'+cat+'" data-t="'+esc(t.name)+'">'+tStatus(x)+'<span class="body"><span class="name">'+esc(t.name)+(on?'<span class="here-chip">اینجا بودید</span>':'')+'</span>'+chip+'<span class="sub num">'+stg+
-        (x.seen?fa(x.seen)+' از '+fa(x.total)+' دیده‌شده'+(x.ok?' · <b class="okc">'+fa(x.ok)+' درست</b>':'')+(x.wrong.length?' · <b class="bad">'+fa(x.wrong.length)+' غلط</b>':''):fa(x.total)+' سؤال')+'</span>'+bar3(x)+'</span>'+CHEV+'</button>'; }).join('');
+        (x.seen?fa(x.seen)+' از '+fa(x.total)+' دیده‌شده'+(x.ok?'، <b class="okc">'+fa(x.ok)+' درست</b>':'')+(x.wrong.length?'، <b class="bad">'+fa(x.wrong.length)+' غلط</b>':''):fa(x.total)+' سؤال')+'</span>'+bar3(x)+'</span>'+CHEV+'</button>'; }).join('');
     h+='</div>';
   }
   return h;
 }
 function topicSheet(cat, t){
   var qs=tQs(cat,t), x=statQs(qs), tp=topicProg(cat,t), r=S.rnd[cat], nb=qs.filter(function(q){ return S.star[q.id]; }).length;
-  var body=sheetHead(miniRing(x.total?x.seen/x.total*100:0), t, esc(SBY[cat].title)+' · '+fa(x.total)+' سؤال در '+fa(tp.M)+' مرحله')+
+  var body=sheetHead(miniRing(x.total?x.seen/x.total*100:0), t, esc(SBY[cat].title)+'، '+fa(x.total)+' سؤال در '+fa(tp.M)+' مرحله')+
     '<div class="sbox num"><div><small>دیده‌شده</small><b>'+fa(x.seen)+' از '+fa(x.total)+'</b></div><div class="g"><small>درست</small><b>'+fa(x.ok)+'</b></div><div class="r"><small>غلط</small><b>'+fa(x.wrong.length)+'</b></div></div>';
   /* مسیر مرحله‌های همین موضوع */
   var path=stageTiles(tp);
-  body+='<div class="head"><h2>مرحله‌ها</h2><span class="note num">'+(tp.done?'همه تمام شد · '+fa(tp.stars)+' ستاره':'مرحله‌ی '+fa(tp.cur+1)+' از '+fa(tp.M))+'</span></div>'+path;
+  body+='<div class="head"><h2>مرحله‌ها</h2><span class="note num">'+(tp.done?'همه تمام شد، '+fa(tp.stars)+' ستاره':'مرحله‌ی '+fa(tp.cur+1)+' از '+fa(tp.M))+'</span></div>'+path;
   if(r && r.topic!==t && !tp.done) body+='<p class="note">مرحله‌ی نیمه‌کاره‌ی «'+esc(r.topic)+'» سر جایش می‌ماند و بعداً از همان‌جا ادامه می‌دهید.</p>';
   if(!tp.done){ var sx=stageStat(tp.stages[tp.cur]);
-    body+='<button class="btn primary wide big twol" data-act="sh-tlearn"><span class="pl">'+PLAYC_SVG+'</span><b>ادامه‌ی این موضوع</b><small class="num">مرحله‌ی '+fa(tp.cur+1)+' · '+fa(sx.n-sx.c)+' سؤال · '+fa(sx.thr)+' درست لازم است</small></button>'; }
+    body+='<button class="btn primary wide big twol" data-act="sh-tlearn"><span class="pl">'+PLAYC_SVG+'</span><b>ادامه‌ی این موضوع</b><small class="num">مرحله‌ی '+fa(tp.cur+1)+'، '+fa(sx.n-sx.c)+' سؤال، '+fa(sx.thr)+' درست لازم است</small></button>'; }
   else body+='<div class="ok-note ic">'+CHECK_SVG+'<span>همه‌ی مرحله‌های این موضوع تمام شده است.</span></div>';
   var row=function(act, ic, cls, name, n){ return '<button class="lrow btnrow" data-act="'+act+'"'+(n?'':' disabled')+'><span class="ico sm '+cls+'">'+ic+'</span><span class="name">'+name+'</span><b class="num '+cls+'">'+fa(n)+'</b>'+CHEV+'</button>'; };
   body+='<div class="card list2">'+row('sh-twrong', XC_SVG, 'rd', 'غلط‌های این موضوع', x.wrong.length)+row('sh-tstar', BMC_SVG, '', 'نشان‌شده‌های این موضوع', nb)+row('sh-tseen', BOOK_SVG, 'gray', 'سؤال‌های دیده‌شده', x.seen)+'</div>';
@@ -1653,7 +1664,7 @@ function setDone(){
   var n=P.ids.length, ok=P.ok, wrong=P.missed.length, now=setList(P.cat, P.kind, P.topic).length, by={}, order=[];
   P.ids.forEach(function(id,k){ var q=QBY[id], right=P.done[k]===q.answer, t=q.topic||OTHER; if(!by[t]){ by[t]=''; order.push(t); } by[t]+='<i class="'+(right?'':'r')+'"></i>'; });
   var bad=P.kind==='bad', h='<div class="shero c">'+ringL(n?ok/n*100:0,'از '+fa(n)+' درست',fa(ok))+'<h2>کارنامه‌ی تمرین '+(bad?'غلط‌ها':'نشان‌شده‌ها')+'</h2><p class="num">'+
-    (bad?fa(n)+' غلطِ قدیمی‌تر · '+fa(P.fixed)+' تا درست شد':(P.total>n?fa(n)+' سؤال از '+fa(P.total)+' نشان‌شده · آن‌هایی که دیرتر تمرین شده بودند':'همه‌ی '+fa(n)+' سؤال نشان‌شده'))+'</p></div>';
+    (bad?fa(n)+' غلطِ قدیمی‌تر، '+fa(P.fixed)+' تا درست شد':(P.total>n?fa(n)+' سؤال از '+fa(P.total)+' نشان‌شده، آن‌هایی که دیرتر تمرین شده بودند':'همه‌ی '+fa(n)+' سؤال نشان‌شده'))+'</p></div>';
   h+= bad ? '<div class="sbox num"><div class="g"><small>درست شد</small><b>'+fa(P.fixed)+'</b></div><div class="r"><small>هنوز غلط</small><b>'+fa(wrong)+'</b></div><div><small>غلط‌های مانده</small><b>'+fa(now)+'</b></div></div>'
           : '<div class="sbox num"><div><small>کل</small><b>'+fa(n)+'</b></div><div class="g"><small>درست</small><b>'+fa(ok)+'</b></div><div class="r"><small>غلط</small><b>'+fa(wrong)+'</b></div></div>';
   h+='<div class="card list2">'+order.map(function(t){ return '<div class="lrow"><span class="name">'+esc(t)+'</span><span class="tdots">'+by[t]+'</span></div>'; }).join('')+'</div>';
@@ -1675,7 +1686,7 @@ function stageBar(cat, t, k){
 }
 function needLine(cat, t, k){
   var tp=topicProg(cat,t), x=stageStat(tp.stages[k]||[]), need=Math.max(0, x.thr-x.c), last=k>=tp.M-1;
-  if(tp.sp[k]!=null) return 'این مرحله تمام شد'+(last?'':' · مرحله‌ی '+fa(k+2)+' باز است');
+  if(tp.sp[k]!=null) return 'این مرحله تمام شد'+(last?'':'، مرحله‌ی '+fa(k+2)+' باز است');
   return fa(need)+' درست دیگر لازم است'+(last?' تا پایان این موضوع':' تا مرحله‌ی '+fa(k+2));
 }
 function setList(cat, kind, topic){
@@ -1698,7 +1709,7 @@ function stageTiles(tp){
 function stagesCard(cat){
   var t=topicList(cat)[0].name, tp=topicProg(cat,t);
   var foot=tp.done?'همه‌ی مرحله‌ها تمام شد.':tp.cur<tp.M-1?'با '+fa(stageStat(tp.stages[tp.cur]).thr)+' درست در مرحله‌ی '+fa(tp.cur+1)+'، مرحله‌ی '+fa(tp.cur+2)+' باز می‌شود.':'با '+fa(stageStat(tp.stages[tp.cur]).thr)+' درست در مرحله‌ی آخر، همه‌ی این بخش تمام می‌شود.';
-  return '<div class="card"><div class="ct"><b class="t" style="flex:1">مرحله‌ها</b><span class="s num">'+(tp.done?'همه تمام شد':'مرحله‌ی '+fa(tp.cur+1)+' از '+fa(tp.M))+' · '+fa(tp.stars)+' ستاره</span>'+qBtn('stages','مرحله‌ها چطور کار می‌کنند؟')+'</div>'+stageTiles(tp)+'<div class="s num">'+foot+'</div></div>';
+  return '<div class="card"><div class="ct"><b class="t" style="flex:1">مرحله‌ها</b><span class="s num">'+(tp.done?'همه تمام شد':'مرحله‌ی '+fa(tp.cur+1)+' از '+fa(tp.M))+'، '+fa(tp.stars)+' ستاره</span>'+qBtn('stages','مرحله‌ها چطور کار می‌کنند؟')+'</div>'+stageTiles(tp)+'<div class="s num">'+foot+'</div></div>';
 }
 /* زمان نسبی و عنوان روزها با تقویم شمسی */
 function sod(t){ var d=new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
@@ -1735,16 +1746,16 @@ function reviewView(){
   h+='<div class="seg2" role="tablist"><button role="tab" class="'+(seg==='bad'?'on bad':'')+'" data-act="rseg" data-s="bad" aria-selected="'+(seg==='bad')+'">غلط‌ها <span class="num">'+fa(wAll)+'</span></button><button role="tab" class="'+(seg==='star'?'on':'')+'" data-act="rseg" data-s="star" aria-selected="'+(seg==='star')+'">نشان‌شده‌ها <span class="num">'+fa(sAll)+'</span></button></div>';
   if(seg==='bad'){
     if(!wAll) return h+'<div class="card c"><b>غلطی ندارید</b><p class="note">هر سؤالی که در یادگیری، تمرین یا آزمون غلط بزنید اینجا جمع می‌شود و با جواب درست از اینجا می‌رود.</p></div>';
-    h+=bigBtn('review-all', RV_SVG, 'تمرین غلط‌های همه‌ی بخش‌ها', fa(Math.min(ROUND,wAll))+' سؤال از قدیمی‌ترین غلط‌ها · درهم · آخرش کارنامه');
+    h+=bigBtn('review-all', RV_SVG, 'تمرین غلط‌های همه‌ی بخش‌ها', fa(Math.min(ROUND,wAll))+' سؤال از قدیمی‌ترین غلط‌ها، درهم، آخرش کارنامه');
   } else {
     if(!sAll) return h+'<div class="card c"><b>سؤال نشان‌شده‌ای ندارید</b><p class="note">با روبان بالای هر سؤال می‌توانید آن را اینجا نگه دارید.</p></div>';
-    h+=bigBtn('star-all', BMF_SVG, 'تمرین نشان‌شده‌ها', fa(Math.min(ROUND,sAll))+' سؤال از همه‌ی بخش‌ها · آن‌هایی که دیرتر تمرین شده‌اند');
+    h+=bigBtn('star-all', BMF_SVG, 'تمرین نشان‌شده‌ها', fa(Math.min(ROUND,sAll))+' سؤال از همه‌ی بخش‌ها، آن‌هایی که دیرتر تمرین شده‌اند');
   }
   var groups=[]; SECS.forEach(function(x){ var g=groups[groups.length-1]; if(!g || g.name!==(x.group||'')) groups.push(g={name:x.group||'', items:[]}); g.items.push(x); });
   groups.forEach(function(g){
     var rows=g.items.map(function(x){
       if(seg==='bad'){ var n=stat(x.id).wrong.length; if(!n) return '';
-        var gs=groupsOf(x.id,'bad'), sub=x.audio?'سؤال‌های شنیداری':gs.length>1||!gs[0].whole?'در '+fa(gs.length)+' موضوع · بیشتر از '+esc(gs[0].name):'یک فهرست';
+        var gs=groupsOf(x.id,'bad'), sub=x.audio?'سؤال‌های شنیداری':gs.length>1||!gs[0].whole?'در '+fa(gs.length)+' موضوع، بیشتر از '+esc(gs[0].name):'یک فهرست';
         return '<button class="srow" data-act="wrong-list" data-cat="'+x.id+'"><span class="cnt bad num">'+fa(n)+'</span><span class="body"><b>'+esc(x.title)+'</b><small class="num">'+sub+'</small></span>'+CHEV+'</button>'; }
       var m=starIn(x.id); if(!m) return '';
       var gl=groupsOf(x.id,'star'), last=Math.max.apply(null, gl.map(function(z){ return z.last; })), rd=relDay(last);
@@ -1757,10 +1768,10 @@ function reviewView(){
 /* صفحه‌ی غلط‌ها یا نشان‌شده‌های یک بخش، به تفکیک موضوع */
 function groupPage(kind){
   var cat=V.cat, gs=groupsOf(cat, kind), total=gs.reduce(function(a,g){ return a+g.qs.length; },0), bad=kind==='bad';
-  var h='<p class="note num">'+esc(SBY[cat].title)+' · '+fa(total)+' سؤال'+(gs.length>1?' در '+fa(gs.length)+' موضوع':'')+'</p>';
+  var h='<p class="note num">'+esc(SBY[cat].title)+'، '+fa(total)+' سؤال'+(gs.length>1?' در '+fa(gs.length)+' موضوع':'')+'</p>';
   if(!total) return h+'<div class="card c"><b>'+(bad?'غلطی نمانده':'سؤال نشان‌شده‌ای نیست')+'</b></div>';
-  h+= bad ? bigBtn('review', RV_SVG, 'تمرین غلط‌ها', fa(Math.min(ROUND,total))+' سؤال از قدیمی‌ترها'+(gs.length>1?'، از همه‌ی موضوع‌ها':'')+' · آخرش کارنامه', ' data-cat="'+cat+'"')
-          : bigBtn('practice-star', BMF_SVG, 'تمرین نشان‌شده‌ها', (total>ROUND?fa(ROUND)+' سؤال از '+fa(total):'همه‌ی '+fa(total)+' سؤال')+' · درهم · آخرش کارنامه', ' data-cat="'+cat+'"');
+  h+= bad ? bigBtn('review', RV_SVG, 'تمرین غلط‌ها', fa(Math.min(ROUND,total))+' سؤال از قدیمی‌ترها'+(gs.length>1?'، از همه‌ی موضوع‌ها':'')+'، آخرش کارنامه', ' data-cat="'+cat+'"')
+          : bigBtn('practice-star', BMF_SVG, 'تمرین نشان‌شده‌ها', (total>ROUND?fa(ROUND)+' سؤال از '+fa(total):'همه‌ی '+fa(total)+' سؤال')+'، درهم، آخرش کارنامه', ' data-cat="'+cat+'"');
   if(gs.length>1) h+='<p class="note">'+(bad?'به ترتیب بیشترین غلط':'به ترتیب آخرین نشان')+'</p>';
   var openG=V.og!=null?V.og:gs[0].name;
   gs.forEach(function(g){
@@ -1808,16 +1819,16 @@ function histItem(e){
   var x=e.x, ic, cls, title, sub, right='', act='';
   if(e.y==='exam'){
     ic=TIMER_SVG; cls='yl'; title=isFull(x)?'آزمون جامع':'آزمون بخش '+(x.cat&&SBY[x.cat]?SBY[x.cat].title:'');
-    sub=fa(x.total)+' سؤال'+(x.min?' · '+fa(x.min)+' دقیقه':'')+' · '+fa(x.ok)+' درست'+(x.wrong!=null?' · '+fa(x.wrong)+' غلط · '+fa(x.blank)+' بی‌جواب':'');
+    sub=fa(x.total)+' سؤال'+(x.min?'، '+fa(x.min)+' دقیقه':'')+'، '+fa(x.ok)+' درست'+(x.wrong!=null?'، '+fa(x.wrong)+' غلط، '+fa(x.blank)+' بی‌جواب':'');
     right='<b class="num '+toneOf(x.pct)+'">'+fa(Math.round(x.pct))+'٪</b>'; if(x.it) act=' data-act="hist-open" data-i="'+e.i+'"';
   } else if(e.y==='stage'){
-    ic=LOCK_SVG; cls='ok'; title=(x.tp&&x.tp!==(SBY[x.cat]||{}).title?esc(x.tp)+' · ':esc((SBY[x.cat]||{}).title||'')+' · ')+'مرحله‌ی '+fa(x.k+1)+' تمام شد';
+    ic=LOCK_SVG; cls='ok'; title=(x.tp&&x.tp!==(SBY[x.cat]||{}).title?esc(x.tp)+'، ':esc((SBY[x.cat]||{}).title||'')+'، ')+'مرحله‌ی '+fa(x.k+1)+' تمام شد';
     sub='<span class="num">'+fa(x.c)+' از '+fa(x.n)+' درست</span> '+starsHtml(x.s);
   } else if(e.y==='topic'){
-    ic=TROPHY_SVG; cls='ok'; title=esc(x.tp)+' تمام شد'; sub='<span class="num">همه‌ی '+fa(x.M)+' مرحله · '+fa(x.stars)+' ستاره از '+fa(x.M*3)+'</span>';
+    ic=TROPHY_SVG; cls='ok'; title=esc(x.tp)+' تمام شد'; sub='<span class="num">همه‌ی '+fa(x.M)+' مرحله، '+fa(x.stars)+' ستاره از '+fa(x.M*3)+'</span>';
   } else {
     ic=x.kind==='bad'?RV_SVG:BMF_SVG; cls=x.kind==='bad'?'rd':''; title='کارنامه‌ی تمرین '+(x.kind==='bad'?'غلط‌ها':'نشان‌شده‌ها');
-    sub=esc(x.cat&&SBY[x.cat]?SBY[x.cat].title:'همه‌ی بخش‌ها')+(x.kind==='bad'?' · '+fa(x.fixed)+' غلط درست شد':''); right='<b class="num">'+fa(x.ok)+' از '+fa(x.n)+'</b>';
+    sub=esc(x.cat&&SBY[x.cat]?SBY[x.cat].title:'همه‌ی بخش‌ها')+(x.kind==='bad'?'، '+fa(x.fixed)+' غلط درست شد':''); right='<b class="num">'+fa(x.ok)+' از '+fa(x.n)+'</b>';
   }
   var tag=act?'button':'div';
   return '<'+tag+' class="hrowi"'+act+'><span class="ico sm '+cls+'">'+ic+'</span><span class="body"><b>'+title+'</b><small>'+sub+'</small></span>'+right+(act?CHEV:'')+'</'+tag+'>';
@@ -1835,14 +1846,14 @@ function openHist(i){
 
 function sectionRow(s){
   var st=stat(s.id), here=S.lastCat===s.id, tn=hasTopics(s.id)?dTopics(s.id).length:0;
-  var sub = st.started ? fa(st.seen)+' از '+fa(st.total)+' دیده‌شده'+(st.ok?' · <b class="okc">'+fa(st.ok)+' درست</b>':'')+(st.wrong.length?' · <b class="bad">'+fa(st.wrong.length)+' غلط</b>':'') : fa(st.total)+' سؤال'+(tn?' · '+fa(tn)+' موضوع':'');
+  var sub = st.started ? fa(st.seen)+' از '+fa(st.total)+' دیده‌شده'+(st.ok?'، <b class="okc">'+fa(st.ok)+' درست</b>':'')+(st.wrong.length?'، <b class="bad">'+fa(st.wrong.length)+' غلط</b>':'') : fa(st.total)+' سؤال'+(tn?'، '+fa(tn)+' موضوع':'');
   return '<button class="row hrow'+(here?' here':'')+'" data-act="section" data-cat="'+s.id+'">'+tStatus(st)+'<div class="body">'+
     '<div class="name">'+esc(s.title)+(mastered(st)?'<span class="mchip">مسلط</span>':'')+(here?'<span class="here-chip">اینجا بودید</span>':'')+'</div>'+
-    '<div class="sub num">'+sub+'</div>'+bar3(st)+'</div>'+CHEV+'</button>';
+    '<div class="sub num">'+sub+'</div>'+(st.started?bar3(st):'')+'</div>'+CHEV+'</button>';
 }
 function earCard(s){
   var st=stat(s.id), here=S.lastCat===s.id;
-  return '<button class="ear'+(here?' here':'')+'" data-act="section" data-cat="'+s.id+'"><span class="gtile">'+EAR_SVG+'</span><span class="body"><span class="name">'+esc(s.title)+(here?'<span class="here-chip">اینجا بودید</span>':'')+'</span><span class="note num" style="display:block">'+(st.started?fa(st.seen)+' از '+fa(st.total)+' شنیده‌شده'+(st.ok?' · '+fa(st.ok)+' درست':''):'تمرین با شنیدن · '+fa(st.total)+' سؤال')+'</span></span>'+CHEV+'</button>';
+  return '<button class="ear'+(here?' here':'')+'" data-act="section" data-cat="'+s.id+'"><span class="gtile">'+EAR_SVG+'</span><span class="body"><span class="name">'+esc(s.title)+(here?'<span class="here-chip">اینجا بودید</span>':'')+'</span><span class="note num" style="display:block">'+(st.started?fa(st.seen)+' از '+fa(st.total)+' شنیده‌شده'+(st.ok?'، '+fa(st.ok)+' درست':''):'تمرین با شنیدن، '+fa(st.total)+' سؤال')+'</span></span>'+CHEV+'</button>';
 }
 /* جستجو از داخل یک بخش: اول فقط همان بخش، به تفکیک موضوع؛ بخش‌های دیگر با یک ردیف جدا */
 function srGroup(key, title, L, qr, cnt){
@@ -1867,7 +1878,7 @@ function srResults(){
   var nOther=others.reduce(function(a,c){ return a+by[c].length; },0);
   h+='<div class="note num">'+(sc?fa(mine.length)+' نتیجه در '+esc(SBY[sc].title):fa(f.list.length)+' نتیجه در '+fa(order.length)+' بخش')+'</div>';
   if(f.topic && (!sc || f.topic.cat===sc)){ var tqs=poolOf(f.topic.cat, dTopic({cat:f.topic.cat, topic:f.topic.name})), tx=statQs(tqs);
-    h+='<div class="sr-topic g"><div style="flex:1"><div style="font-size:12px;opacity:.85">موضوع</div><b style="font-size:18px">'+esc(f.topic.name)+'</b><div class="num" style="font-size:12px;opacity:.9">'+fa(tx.total)+' سؤال · '+fa(tx.seen)+' دیده‌شده · '+fa(tx.wrong.length)+' غلط</div></div><button class="btn small" data-act="topic-practice" data-cat="'+f.topic.cat+'" data-t="'+esc(f.topic.name)+'">تمرین این موضوع</button></div>'; }
+    h+='<div class="sr-topic g"><div style="flex:1"><div style="font-size:12px;opacity:.85">موضوع</div><b style="font-size:18px">'+esc(f.topic.name)+'</b><div class="num" style="font-size:12px;opacity:.9">'+fa(tx.total)+' سؤال، '+fa(tx.seen)+' دیده‌شده، '+fa(tx.wrong.length)+' غلط</div></div><button class="btn small" data-act="topic-practice" data-cat="'+f.topic.cat+'" data-t="'+esc(f.topic.name)+'">تمرین این موضوع</button></div>'; }
   if(sc){
     if(!mine.length) h+='<div class="card c"><b>در '+esc(SBY[sc].title)+' چیزی پیدا نشد</b></div>';
     else if(hasTopics(sc)){ var tb={}, to=[]; mine.forEach(function(r){ var t=dTopic(r.q); if(!tb[t]){ tb[t]=[]; to.push(t); } tb[t].push(r); });
@@ -1875,7 +1886,7 @@ function srResults(){
       to.forEach(function(t){ h+=srGroup('t:'+t, t, tb[t], qr); }); }
     else h+=srGroup(sc, SBY[sc].title, mine, qr);
     if(nOther){
-      if(!V.allSec) h+='<button class="srother num" data-act="sr-others"><span>'+fa(nOther)+' نتیجه در بخش‌های دیگر · '+others.map(function(c){ return esc(SBY[c].title); }).join('، ')+'</span>'+CHEV+'</button>';
+      if(!V.allSec) h+='<button class="srother num" data-act="sr-others"><span>'+fa(nOther)+' نتیجه در بخش‌های دیگر، '+others.map(function(c){ return esc(SBY[c].title); }).join('، ')+'</span>'+CHEV+'</button>';
       else { h+='<div class="head"><h2 style="color:var(--muted)">در بخش‌های دیگر</h2></div>'; others.forEach(function(c){ h+=srGroup(c, SBY[c].title, by[c], qr); }); }
     }
   } else order.forEach(function(c){ h+=srGroup(c, SBY[c].title, by[c], qr); });
@@ -1910,7 +1921,7 @@ function hb(key, html, info, btn){
 }
 function homeView(){
   var pf=platform(), bans=[], E=S.exam;
-  if(E) bans.push(hb('exam','<b>آزمون نیمه‌تمام:</b> '+esc(E.title)+' · '+fa(Object.keys(E.pick).length)+' از '+fa(E.ids.length)+' سوال', false, ['resume','ادامه']));
+  if(E) bans.push(hb('exam','<b>آزمون نیمه‌تمام:</b> '+esc(E.title)+'، '+fa(Object.keys(E.pick).length)+' از '+fa(E.ids.length)+' سوال', false, ['resume','ادامه']));
   if(window.MQ_SW && MQ_SW.on && MQ_SW.first && !MQ_SW.ready && document.getElementById('splash').classList.contains('hide'))
     bans.push(hb('offline','<b>'+(MQ_SW.failed?'دانلود آفلاین ناقص ماند':'دانلود آفلاین هنوز کامل نشده')+'</b>', false, ['reload','دوباره']));
   if(S.needUpdate) bans.push(hb('update','<b>نسخه‌ی جدید آماده است</b>', true, ['do-update','به‌روزرسانی']));
@@ -1923,7 +1934,7 @@ function homeView(){
   groups.forEach(function(g){ h+=(g.name?'<h3 class="gname">'+esc(g.name)+'</h3>':'')+'<div class="list">'+g.items.map(sectionRow).join('')+'</div>'; });
   if(ears.length) h+='<h3 class="gname">'+esc(ears[0].group||'شنوایی')+'</h3>'+ears.map(earCard).join('');
   var lf=S.hist.filter(isFull)[0];
-  h+='<button class="xcard" data-act="full-pre">'+XBG+'<span class="body"><b>آزمون جامع</b><div class="s num">'+fa(EXAM_TOTAL)+' سوال '+EXAM.blocks.map(function(b){return esc(b.title);}).filter(Boolean).join(' و ')+' · '+fa(EXAM_MIN)+' دقیقه</div><span class="go">شروع '+ARROW_SVG+'</span></span>'+
+  h+='<button class="xcard" data-act="full-pre">'+XBG+'<span class="body"><b>آزمون جامع</b><div class="s num">'+fa(EXAM_TOTAL)+' سوال '+EXAM.blocks.map(function(b){return esc(b.title);}).filter(Boolean).join(' و ')+'، '+fa(EXAM_MIN)+' دقیقه</div><span class="go">شروع '+ARROW_SVG+'</span></span>'+
      (lf?'<span class="rg">'+ring(lf.pct)+'<div>آخرین نمره</div></span>':'<span class="rg none">هنوز آزمون جامعی نداده‌اید</span>')+'</button>';
   return h;
 }
@@ -1946,7 +1957,7 @@ function hbSheet(k){
   else if(k==='store') sheetOpen('پیشرفت شما کجا ذخیره می‌شود؟','<p>جواب‌ها، غلط‌ها، نشان‌شده‌ها و نمره‌ها فقط در <b>همین گوشی و همین مرورگر</b> نگه داشته می‌شوند و جای دیگری ذخیره نمی‌شوند.</p><ul><li>با به‌روزرسانی اپ <b>پاک نمی‌شود</b>.</li><li>با حذف اپ یا پاک کردن داده‌های مرورگر <b>از بین می‌رود</b>.</li><li>روی گوشی یا مرورگر دیگر دیده نمی‌شود.</li></ul><label class="chk"><input type="checkbox" id="stChk" checked> دیگر نشان نده</label>',[['warn-ok2','متوجه شدم','primary']]);
   else if(k==='full'){
     var parts=EXAM.blocks.map(function(b){ var n=b.parts.map(function(x){ return SBY[x.cat]?SBY[x.cat].title:''; }).filter(Boolean).join('، '); return '<li>'+(b.title?esc(b.title)+' ':'')+fa(b.total)+' سوال'+(n?' ('+esc(n)+')':'')+'</li>'; }).join('');
-    sheetOpen('آزمون جامع','<ul class="num">'+parts+'<li>'+fa(EXAM_MIN)+' دقیقه'+(SECS.some(function(x){return x.audio;})?' · سلفژ در آن نیست':'')+'</li><li>نمره‌ی منفی: '+(S.neg?'روشن':'خاموش')+' (از تنظیمات عوض می‌شود)</li><li>می‌توانید بین سوال‌ها جابه‌جا شوید و آخر آزمون جواب‌ها را ببینید.</li></ul><button class="slink c" data-act="help" data-k="modes">نمره‌ی منفی و انواع آزمون چیست؟</button>',[['sh-close','انصراف'],['sh-start-full','شروع آزمون','primary']]);
+    sheetOpen('آزمون جامع','<ul class="num">'+parts+'<li>'+fa(EXAM_MIN)+' دقیقه'+(SECS.some(function(x){return x.audio;})?'، سلفژ در آن نیست':'')+'</li><li>نمره‌ی منفی: '+(S.neg?'روشن':'خاموش')+' (از تنظیمات عوض می‌شود)</li><li>می‌توانید بین سوال‌ها جابه‌جا شوید و آخر آزمون جواب‌ها را ببینید.</li></ul><button class="slink c" data-act="help" data-k="modes">نمره‌ی منفی و انواع آزمون چیست؟</button>',[['sh-close','انصراف'],['sh-start-full','شروع آزمون','primary']]);
   }
 }
 
@@ -1979,7 +1990,7 @@ function srMark(html, qr){
   return html;
 }
 function srItem(r, qr){
-  var q=r.q, lab='<span class="note" style="display:block;font-size:12px">'+esc(SBY[q.cat].title)+' '+fa(qNum(q))+(q.topic?' · '+esc(q.topic):'')+(r.opt?'<span class="sr-tag">در گزینه‌ها</span>':'')+'</span>';
+  var q=r.q, lab='<span class="note" style="display:block;font-size:12px">'+esc(SBY[q.cat].title)+' '+fa(qNum(q))+(q.topic?'، '+esc(q.topic):'')+(r.opt?'<span class="sr-tag">در گزینه‌ها</span>':'')+'</span>';
   var h=qDetail(q, lab), t=esc(q.q);
   return h.replace(lab+t, lab+srMark(t, qr));
 }
@@ -2003,13 +2014,13 @@ function sectionViewOld(cat){
     '<div class="tile"><small>مانده</small><b class="num">'+fa(st.unseen.length)+'</b></div></div>';
   h+='<div>'+bar3(st)+'<div class="legend" style="margin-top:8px"><span><i class="lg"></i>بلد</span><span><i class="lr"></i>غلط</span><span><i></i>ندیده</span></div></div>';
   var pname, psub;
-  if(pi.ids.length){ pname='تمرین آزاد'; psub='مرحله‌ی '+fa(pi.stage)+' از '+fa(pi.stages)+' · '+fa(pi.ids.length)+' سوال تازه'; }
-  else { pname='تمرین آزاد (مرور)'; psub='همه‌ی سوال‌ها را دیده‌اید · '+fa(Math.min(STAGE, st.total))+' سوال برای مرور'; }
+  if(pi.ids.length){ pname='تمرین آزاد'; psub='مرحله‌ی '+fa(pi.stage)+' از '+fa(pi.stages)+'، '+fa(pi.ids.length)+' سوال تازه'; }
+  else { pname='تمرین آزاد (مرور)'; psub='همه‌ی سوال‌ها را دیده‌اید، '+fa(Math.min(STAGE, st.total))+' سوال برای مرور'; }
   h+='<div class="list">'+
     '<button class="row" data-act="practice" data-cat="'+cat+'"><div class="body"><div class="name">'+pname+'</div><div class="sub num">'+psub+'</div></div></button>'+
     '<button class="row" data-act="start-cat" data-cat="'+cat+'"><div class="body"><div class="name">'+(s.audio?'آزمون سلفژ':'آزمون بخش')+'</div><div class="sub num">'+fa(n)+' سوال تصادفی، '+fa(mins)+' دقیقه، با نمره</div></div>'+(lastQ?'<span class="pct num '+toneOf(lastQ.pct)+'" title="آخرین نمره">'+fa(lastQ.pct,1)+'٪<small>آخرین نمره</small></span>':'')+'</button>'+
     (st.wrong.length
-      ? '<button class="row" data-act="wrong-list-sec" data-cat="'+cat+'"><div class="body"><div class="name">غلط‌ها</div><div class="sub num">'+fa(st.wrong.length)+' سوال · دیدن و امتحان دوباره</div></div></button>'
+      ? '<button class="row" data-act="wrong-list-sec" data-cat="'+cat+'"><div class="body"><div class="name">غلط‌ها</div><div class="sub num">'+fa(st.wrong.length)+' سوال، دیدن و امتحان دوباره</div></div></button>'
       : '<div class="row"><div class="body"><div class="name" style="color:var(--muted)">غلط‌ها</div><div class="sub">هنوز غلطی ثبت نشده</div></div></div>')+
     (starIn(cat)
       ? '<button class="row" data-act="browse-star" data-cat="'+cat+'"><div class="body"><div class="name">نشان‌شده‌ها</div><div class="sub num">'+fa(starIn(cat))+' سوال که خودتان نشان کرده‌اید</div></div></button>'
@@ -2067,13 +2078,13 @@ function optsHtml(q, pick, reveal, ord, lab){
     var o=q.options[i], c='opt';
     if(reveal){ if(i===q.answer) c+=' right'; else if(i===pick) c+=' wrong'; }
     else if(i===pick) c+=' sel';
-    var tg=(reveal&&lab)? (i===q.answer?(i===pick?'جواب شما · درست':'جواب درست'):(i===pick?'جواب شما':'')) : '';
+    var tg=(reveal&&lab)? (i===q.answer?(i===pick?'جواب شما، درست':'جواب درست'):(i===pick?'جواب شما':'')) : '';
     return '<button class="'+c+'" data-act="opt" data-i="'+i+'"'+(reveal?' disabled':'')+'><span class="k">'+KEYS[pos]+'</span>'+optInner(o)+(tg?'<span class="tag">'+tg+'</span>':'')+'</button>';
   }).join('')+'</div>';
 }
 function practiceView(){
   var q=QBY[P.ids[P.i]], pick=P.done[P.i], done=pick!=null, last=P.i===P.ids.length-1;
-  var h='<div class="qcard"><div class="qmeta num"><span>'+(P.stage?'مرحله‌ی '+fa(P.stage)+' از '+fa(P.stages)+' · ':'')+'سوال '+fa(P.i+1)+' از '+fa(P.ids.length)+'</span>'+(q.topic?'<span class="chip">'+esc(q.topic)+'</span>':'')+edChip(q,1)+'<span class="sp"></span>'+starBtn(q.id)+'</div>';
+  var h='<div class="qcard"><div class="qmeta num"><span>'+(P.stage?'مرحله‌ی '+fa(P.stage)+' از '+fa(P.stages)+'، ':'')+'سوال '+fa(P.i+1)+' از '+fa(P.ids.length)+'</span>'+(q.topic?'<span class="chip">'+esc(q.topic)+'</span>':'')+edChip(q,1)+'<span class="sp"></span>'+starBtn(q.id)+'</div>';
   if(q.audio) h+=playBtn(q.id);
   P.ord=P.ord||{}; if(!P.ord[P.i]) P.ord[P.i]=optOrder(q);
   h+=qBody(q)+optsHtml(q, done?pick:null, done, P.ord[P.i]);
@@ -2097,7 +2108,7 @@ function practiceDone(){
   }
   var st=stat(P.cat), pi=pathInfo(P.cat);
   var h='<div class="score"><div class="note num">'+(P.stage?'مرحله‌ی '+fa(P.stage)+' از '+fa(P.stages):esc(P.title))+'</div><div class="big num">'+fa(P.ok)+' از '+fa(P.ids.length)+'</div>'+
-    '<div class="note num">تسلط این بخش: '+fa(st.pct)+'٪ · '+fa(st.unseen.length)+' سوال مانده</div>'+
+    '<div class="note num">تسلط این بخش: '+fa(st.pct)+'٪، '+fa(st.unseen.length)+' سوال مانده</div>'+
     (P.mode==='path' && !pi.ids.length ? '<div class="note">همه‌ی سوال‌های این بخش را یک بار دیدید. از این به بعد تمرین آزاد، مرور است.</div>' : '')+'</div>'+bar3(st);
   h+='<div class="btns"><button class="btn primary" data-act="practice" data-cat="'+P.cat+'">'+(pi.ids.length?'مرحله‌ی '+fa(pi.stage):'مرور دوباره')+'</button>'+
     (P.missed.length?'<button class="btn" data-act="review-round">مرور غلط‌های همین دور ('+fa(P.missed.length)+')</button>':'')+
@@ -2138,8 +2149,8 @@ function browseView(){
   n=sel.length;
   var pg=pageOf('b', sel, 20);
   var items='<div id="pg-b"></div>'+pg.items.map(function(q){ return qDetail(q, '<span class="qtag">'+esc(q.topic||OTHER)+'</span>'); }).join('')+pagerHtml(pg);
-  if(f==='bad' && n) h+='<button class="btn primary wide big twol" data-act="review" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>تمرین غلط‌ها</b><small class="num">'+(n>ROUND?fa(n)+' سؤال در '+fa(Math.ceil(n/ROUND))+' دور ۱۰تایی':'همه‌ی '+fa(n)+' سؤال')+' · درهم</small></button>';
-  if(f==='star' && n) h+='<button class="btn primary wide big twol" data-act="practice-star" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>تمرین نشان‌شده‌ها</b><small class="num">'+(n>ROUND?fa(n)+' سؤال در '+fa(Math.ceil(n/ROUND))+' دور ۱۰تایی':'همه‌ی '+fa(n)+' سؤال')+' · درهم</small></button>';
+  if(f==='bad' && n) h+='<button class="btn primary wide big twol" data-act="review" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>تمرین غلط‌ها</b><small class="num">'+(n>ROUND?fa(n)+' سؤال در '+fa(Math.ceil(n/ROUND))+' دور ۱۰تایی':'همه‌ی '+fa(n)+' سؤال')+'، درهم</small></button>';
+  if(f==='star' && n) h+='<button class="btn primary wide big twol" data-act="practice-star" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>تمرین نشان‌شده‌ها</b><small class="num">'+(n>ROUND?fa(n)+' سؤال در '+fa(Math.ceil(n/ROUND))+' دور ۱۰تایی':'همه‌ی '+fa(n)+' سؤال')+'، درهم</small></button>';
   h+= n ? items : '<p class="note">در این دسته سؤالی نیست.</p>';
   h+='<p class="note">سؤال‌هایی که هنوز ندیده‌اید اینجا نمی‌آیند تا «ادامه‌ی یادگیری» لو نرود.</p><div id="amsg" class="note" aria-live="polite"></div>';
   return h;
@@ -2209,8 +2220,8 @@ function finishExam(timeUp){
 function resultView(){
   if(!R) return homeView();
   var t=toneOf(R.pct);
-  var h='<div class="score"><div class="note">'+esc(R.title)+(R.timeUp?' · زمان تمام شد':'')+'</div><div class="big num '+t+'">'+fa(R.pct,1)+'٪</div>'+
-    '<div class="note num">'+fa(R.ok)+' درست · '+fa(R.wrong)+' غلط · '+fa(R.blank)+' بی‌جواب · زمان صرف‌شده '+clock(R.used)+'</div>'+
+  var h='<div class="score"><div class="note">'+esc(R.title)+(R.timeUp?'، زمان تمام شد':'')+'</div><div class="big num '+t+'">'+fa(R.pct,1)+'٪</div>'+
+    '<div class="note num">'+fa(R.ok)+' درست، '+fa(R.wrong)+' غلط، '+fa(R.blank)+' بی‌جواب، زمان صرف‌شده '+clock(R.used)+'</div>'+
     (R.neg?'<div class="note">با نمره‌ی منفی: هر غلط یک‌سوم نمره کم می‌کند.</div>':'')+'</div>';
   var cats=Object.keys(R.per), sc=function(c){ var x=R.per[c]; return score(x.ok,x.wrong,x.total,R.neg); };
   if(R.byT) cats.sort(function(a,b){ return sc(a)-sc(b); });
@@ -2219,7 +2230,7 @@ function resultView(){
     h+='<div class="head"><h2>نمره‌ی هر '+(R.byT?'موضوع':'بخش')+'</h2>'+(R.byT?'<span class="note">ضعیف‌ترین بالا</span>':'')+'</div><div class="list">'+cats.map(function(c){
       var x=R.per[c], p=sc(c), tt=toneOf(p);
       if(p<wp){ wp=p; weakest=c; }
-      return '<div class="row '+tt+'"><div class="body"><div class="name">'+esc(R.byT?c:SBY[c].title)+' <span class="note num" style="font-weight:400">· '+fa(x.ok)+' از '+fa(x.total)+'</span></div><div class="meter"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></div></div><span class="pct num '+tt+'">'+fa(p)+'٪</span></div>';
+      return '<div class="row '+tt+'"><div class="body"><div class="name">'+esc(R.byT?c:SBY[c].title)+'<span class="note num" style="font-weight:400">، '+fa(x.ok)+' از '+fa(x.total)+'</span></div><div class="meter"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></div></div><span class="pct num '+tt+'">'+fa(p)+'٪</span></div>';
     }).join('')+'</div>';
     if(R.wrong && !R.past) h+='<p class="note num">'+fa(R.wrong)+' غلط به «غلط‌ها» اضافه شد و نمره در «سابقه» ثبت شد.</p>';
     if(weakest && wp<100) h+= R.byT
@@ -2259,7 +2270,7 @@ function settingsView(){
   var CH='<svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   var row=function(k, ic, t){ return '<button class="setr" data-act="help" data-k="'+k+'"><span class="ti">'+SICO[ic]+'</span><span class="tx">'+t+'</span>'+CH+'</button>'; };
   /* کارت اپ */
-  var h='<div class="sgrp appc"><div class="appt"><img src="icon-180.png" width="52" height="52" alt="" class="appi"><div><b>آزمون موسیقی</b><div class="sub num">نسخه‌ی '+APP_VERSION+' · '+fa(QS.length)+' سؤال در '+fa(SECS.length)+' بخش</div></div></div>'+
+  var h='<div class="sgrp appc"><div class="appt"><img src="icon-180.png" width="52" height="52" alt="" class="appi"><div><b>آزمون موسیقی</b><div class="sub num">نسخه‌ی '+APP_VERSION+'، '+fa(QS.length)+' سؤال در '+fa(SECS.length)+' بخش</div></div></div>'+
     '<div id="amsg" class="amsg" aria-live="polite"></div>'+
     '<div class="appb">'+(S.needUpdate?'<button class="btn primary" data-act="do-update">به‌روزرسانی به نسخه‌ی جدید</button>':'<button class="btn" data-act="check-update">بررسی به‌روزرسانی</button>')+
     (S.lastNews?'<button class="btn" data-act="news-last">تازه‌های این نسخه</button>':'')+'</div>'+
