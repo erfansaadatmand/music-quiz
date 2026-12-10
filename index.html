@@ -733,7 +733,7 @@ var EXAM = BANK.exam || {minutes:60, blocks:[{title:'', total:40, parts:EXAM_CAT
 var EXAM_MIN = EXAM.minutes || 60, EXAM_TOTAL = EXAM.blocks.reduce(function(a,b){return a+b.total;},0);
 var KEYS = ['۱','۲','۳','۴','۵','۶'];
 /* شماره‌ی ساخت اپ. با هر انتشار یکی بالا ببرید؛ version.json روی هاست می‌گوید کمترین شماره‌ی مجاز چند است. */
-var APP_BUILD = 12, APP_VERSION = window.MQ_VER || '۱٫۳';
+var APP_BUILD = 13, APP_VERSION = window.MQ_VER || '۱٫۳';
 var $ = function(id){ return document.getElementById(id); };
 function fa(n,d){ return Number(n).toLocaleString('fa-IR',{maximumFractionDigits:d||0}); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -771,7 +771,7 @@ function pathInfo(cat){
   return {stage:0, stages:m, ids:[]};
 }
 function toneOf(p){ return p==null?'none':p>=70?'good':p>=50?'warn':'bad'; }
-function record(id, correct, pick){ if(QBY[id] && !(V.name==='exam' && S.exam && S.exam.kind==='full')) S.lastCat=QBY[id].cat; var a=S.ans[id]||{n:0}, was=S.ans[id]?!!S.ans[id].c:null; a.n++; a.c=!!correct; a.t=Date.now(); if(pick!=null) a.p=pick; S.ans[id]=a;
+function record(id, correct, pick){ if(QBY[id] && !(V.name==='exam' && S.exam && S.exam.kind==='full')) S.lastCat=QBY[id].cat; var a=S.ans[id]||{n:0}, was=S.ans[id]?!!S.ans[id].c:null; a.n++; a.c=!!correct; a.t=Date.now(); if(pick!=null) a.p=pick; S.ans[id]=a; if(S.edit) delete S.edit[id];
   if(QBY[id]){ S.fix=S.fix||{}; var rc0=(S.rc&&S.rc[QBY[id].cat])||0; if(!correct) delete S.fix[id]; else if(was===false) S.fix[id]=rc0; else if(S.fix[id]!=null && rc0>=S.fix[id]+2) delete S.fix[id]; } if(QBY[id] && S.due){ if(!correct) S.due[id]=(S.rc[QBY[id].cat]||0)+2; else delete S.due[id]; if(S.lastCat===QBY[id].cat) S.lastT=dTopic(QBY[id]); } track('question_answer',{qid:id, section:QBY[id]?QBY[id].cat:'', correct:correct?1:0}); }
 
 /* ── آمار ناشناس استفاده (Google Analytics 4 / Firebase) ──
@@ -1339,12 +1339,49 @@ function answersView(){
 var NOTES_BG='';
 function topicList(cat){ var t=dTopics(cat); return t.length ? t : [{name:SBY[cat].title, qs:catQs(cat), whole:true}]; }
 function tQs(cat, t){ var L=topicList(cat); for(var i=0;i<L.length;i++) if(L[i].name===t) return L[i].qs; return []; }
-function stagesOf(cat, t){ var qs=tQs(cat,t), out=[]; for(var i=0;i<qs.length;i+=ROUND) out.push(qs.slice(i,i+ROUND)); return out; }
+/* ── نسخه‌ی ۱۳: دفتر مرحله و چیدمان ثابت مرحله‌ها ──
+   S.st[شناسه] = گزینه‌ای که کاربر «داخل دور مرحله» زده. جستجو، آزمون و فهرست‌ها اینجا چیزی نمی‌نویسند،
+   پس جواب‌های بیرون از مرحله هیچ‌وقت مرحله‌ای را جلو یا عقب نمی‌برند.
+   درست بودن هر بار با کلید فعلی سؤال سنجیده می‌شود؛ اگر جواب سؤالی بعداً اصلاح شود، خودکار درست حساب می‌شود.
+   S.stg[بخش|موضوع] = شناسه‌های هر مرحله. اولین بار از ترتیب بانک ساخته می‌شود و بعد ثابت می‌ماند:
+   سؤال تازه به آخر موضوع می‌رود، سؤال حذف‌شده (یا منتقل‌شده به موضوع دیگر) فقط از مرحله‌ی خودش کم می‌شود،
+   و مرحله‌ای که خالی شود برداشته می‌شود (ستاره‌های مرحله‌های بعدی سر جایشان می‌مانند). */
+S.st=S.st||{}; S.stg=S.stg||{};
+var STGOK={};
+function stOk(q){ var v=S.st[q.id]; return v!=null && v===q.answer; }
+function stagesOf(cat, t){
+  var key=cat+'|'+t, L=S.stg[key];
+  if(!STGOK[key] || !L){
+    STGOK[key]=1; var qs=tQs(cat,t);
+    if(!L){ L=[]; for(var i=0;i<qs.length;i+=ROUND) L.push(qs.slice(i,i+ROUND).map(function(q){ return q.id; })); S.stg[key]=L; save(); }
+    else {
+      var here={}, inL={}, ch=false, moved=false, sp=S.sp&&S.sp[key], nL=[], nsp={};
+      qs.forEach(function(q){ here[q.id]=1; });
+      L.forEach(function(ids,k){
+        var f=ids.filter(function(id){ return here[id] && !inL[id]; });
+        if(f.length!==ids.length) ch=true;
+        f.forEach(function(id){ inL[id]=1; });
+        if(!f.length) return;
+        if(nL.length!==k) moved=true;
+        if(sp && sp[k]!=null) nsp[nL.length]=sp[k];
+        nL.push(f);
+      });
+      var add=qs.filter(function(q){ return !inL[q.id]; }).map(function(q){ return q.id; });
+      if(add.length){
+        ch=true; var lk=nL.length-1, last=nL[lk];
+        if(last && last.length<ROUND && nsp[lk]==null) while(last.length<ROUND && add.length) last.push(add.shift());
+        while(add.length) nL.push(add.splice(0,ROUND));
+      }
+      if(ch){ S.stg[key]=L=nL; if(sp) S.sp[key]=nsp; if(moved && S.rnd && S.rnd[cat] && S.rnd[cat].topic===t) delete S.rnd[cat]; save(); }
+    }
+  }
+  return L.map(function(ids){ return ids.map(function(id){ return QBY[id]; }); });
+}
 function thrOf(n){ return Math.ceil(n*0.7); }
 function starsFor(c, n){ return !n?0 : c>=n?3 : c>=Math.ceil(n*0.8)?2 : c>=thrOf(n)?1 : 0; }
-function stageStat(qs){ var c=0,w=0,u=0; qs.forEach(function(q){ var a=S.ans[q.id]; if(!a) u++; else if(a.c) c++; else w++; }); return {c:c, w:w, u:u, n:qs.length, thr:thrOf(qs.length)}; }
+function stageStat(qs){ var c=0,w=0,u=0; qs.forEach(function(q){ var v=S.st[q.id]; if(v==null) u++; else if(v===q.answer) c++; else w++; }); return {c:c, w:w, u:u, n:qs.length, thr:thrOf(qs.length)}; }
 function topicProg(cat, t){
-  S.sp=S.sp||{}; var key=cat+'|'+t, sp=S.sp[key]||(S.sp[key]={}), st=stagesOf(cat,t), cur=-1, stars=0, ch=false, np=false;
+  S.sp=S.sp||{}; var key=cat+'|'+t, st=stagesOf(cat,t), sp=S.sp[key]||(S.sp[key]={}), cur=-1, stars=0, ch=false, np=false;
   for(var k=0;k<st.length;k++){
     var x=stageStat(st[k]), s=starsFor(x.c, x.n);
     if(sp[k]==null){ if(cur<0 && s>0){ sp[k]=s; ch=true; np=true; logEv({y:'stage', cat:cat, tp:t, k:k, c:x.c, n:x.n, s:s}); } }
@@ -1356,6 +1393,27 @@ function topicProg(cat, t){
   if(ch) save();
   return {stages:st, cur:cur, M:st.length, sp:sp, stars:stars, max:st.length*3, done:cur<0};
 }
+/* سؤال‌های مرحله‌های تمام‌شده‌ی یک بخش */
+function doneIds(cat){ var m={}; topicList(cat).forEach(function(T){ var tp=topicProg(cat,T.name); tp.stages.forEach(function(sq,k){ if(tp.sp[k]!=null) sq.forEach(function(q){ if(q) m[q.id]=1; }); }); }); return m; }
+/* مرحله‌ی یک سؤال: {t, k, done} */
+function qStage(q){
+  var L=topicList(q.cat), t=(L.length===1 && L[0].whole)?L[0].name:dTopic(q), tp=topicProg(q.cat,t);
+  for(var k=0;k<tp.stages.length;k++) if(tp.stages[k].some(function(x){ return x && x.id===q.id; })) return {t:t, k:k, done:tp.sp[k]!=null};
+  return null;
+}
+/* یک بار، اولین بار که نسخه‌ی ۱۳ باز می‌شود: دفتر مرحله از جواب‌های فعلی پر می‌شود،
+   فقط برای مرحله‌های تمام‌شده و مرحله‌ی فعلی هر موضوع. جواب‌هایی که قبلاً بیرون از مرحله
+   به سؤال‌های مرحله‌های جلوتر داده شده، برای آن مرحله‌ها حساب نمی‌شود (در آمار بخش می‌ماند). */
+function seedLedger(){
+  if((+S.stv||0)>=13) return;
+  var seed=function(q){ if(!q) return; var a=S.ans[q.id]; if(!a || S.st[q.id]!=null) return; S.st[q.id]= a.c ? q.answer : (a.p!=null && a.p!==q.answer ? a.p : -1); };
+  SECS.forEach(function(x){ topicList(x.id).forEach(function(T){
+    var tp=topicProg(x.id, T.name), upto=tp.done?tp.M-1:tp.cur;
+    for(var k=0;k<=upto;k++) tp.stages[k].forEach(seed);
+  }); });
+  S.stv=13; save();
+}
+function edChip(q){ return (S.edit && S.edit[q.id]) ? '<span class="chip new" title="جواب این سؤال در به‌روزرسانی اخیر اصلاح شد">اصلاح‌شده</span>' : ''; }
 function curTopic(cat){
   S.cur=S.cur||{}; var L=topicList(cat), t=S.cur[cat];
   if(t && L.some(function(x){ return x.name===t; })) return t;
@@ -1374,9 +1432,10 @@ function startLearn(cat, topic, fresh){
   if(r && !fresh && r.topic===topic && r.k===tp.cur){ ids=r.ids; rev=r.rev||{}; done=r.done||{}; ok=r.ok||0; missed=r.missed||[]; }
   else {
     var stq=tp.stages[tp.cur], inSt={}; stq.forEach(function(q){ inSt[q.id]=1; });
-    ids=shuffle(stq.filter(function(q){ var a=S.ans[q.id]; return !(a && a.c); })).map(function(q){ return q.id; });
+    ids=shuffle(stq.filter(function(q){ return !stOk(q); })).map(function(q){ return q.id; });
     /* اول ۲ سؤال مرور از غلط‌های قبلی (در نمره‌ی مرحله حساب نمی‌شود) */
-    var rc=S.rc[cat]||0, pool=catQs(cat).filter(function(q){ var a=S.ans[q.id]; return a && !a.c && !inSt[q.id] && (S.due[q.id]==null || S.due[q.id]<=rc); });
+    /* فقط از مرحله‌های تمام‌شده، تا سؤالِ مرحله‌ای که هنوز نرسیده زودتر از نوبتش نیاید */
+    var rc=S.rc[cat]||0, dn=doneIds(cat), pool=catQs(cat).filter(function(q){ var a=S.ans[q.id]; return a && !a.c && dn[q.id] && !inSt[q.id] && (S.due[q.id]==null || S.due[q.id]<=rc); });
     rev={}; var rv=shuffle(pool).slice(0,2).map(function(q){ rev[q.id]=1; return q.id; });
     ids=rv.concat(ids);
   }
@@ -1398,7 +1457,7 @@ function learnView(){
   h+=starBtn(q.id)+'</div>';
   if(SET) h+=segsHtml(P.ids, P.done, P.i);
   else h+=stageBar(P.cat, P.topic, P.k, P)+'<div class="note num sneed">'+needLine(P.cat,P.topic,P.k)+'</div>';
-  h+='<div class="chips"><span class="chip">'+esc(q.topic||OTHER)+'</span>'+(SET?(P.kind==='bad'?'<span class="chip rev">غلط</span>':'<span class="chip">نشان‌شده</span>'):isRev?'<span class="chip rev">مرور · در نمره‌ی مرحله حساب نمی‌شود</span>':P.isNew[q.id]?'<span class="chip new">سؤال تازه</span>':'<span class="chip rev">دوباره</span>')+'</div>';
+  h+='<div class="chips"><span class="chip">'+esc(q.topic||OTHER)+'</span>'+edChip(q)+(SET?(P.kind==='bad'?'<span class="chip rev">غلط</span>':'<span class="chip">نشان‌شده</span>'):isRev?'<span class="chip rev">مرور · در نمره‌ی مرحله حساب نمی‌شود</span>':P.isNew[q.id]?'<span class="chip new">سؤال تازه</span>':'<span class="chip rev">دوباره</span>')+'</div>';
   if(q.audio) h+=playBtn(q.id);
   P.ord=P.ord||{}; if(!P.ord[P.i]) P.ord[P.i]=optOrder(q);
   h+=qBody(q)+optsHtml(q, done?pick:null, done, P.ord[P.i], true);
@@ -1420,12 +1479,16 @@ function learnDone(){
   var passed=tp.sp[k]!=null, lastStage=k>=tp.M-1, tname=t===SBY[cat].title?'':t, h='';
   var ring=ringL(x.n?x.c/x.n*100:0,'از '+fa(x.n)+' درست',fa(x.c));
   if(passed){
-    var nt=lastStage?nextTopic(cat,t):null;
-    h+='<div class="shero c">'+ring+starsHtml(tp.sp[k],true)+'<h2>'+(lastStage?(tname?esc(tname)+' تمام شد':'همه‌ی مرحله‌ها تمام شد'):'مرحله‌ی '+fa(k+2)+' باز شد')+'</h2><p class="num">'+(tname?esc(tname)+' · ':'')+'مرحله‌ی '+fa(k+1)+' از '+fa(tp.M)+' تمام شد'+(wrong?' · '+fa(wrong)+' غلط بعداً برمی‌گردد':'')+'</p></div>';
-    if(!lastStage){
-      var nx=stageStat(tp.stages[k+1]);
-      h+='<div class="lvup"><span class="lk">'+LOCK_SVG+'</span><div><b>مرحله‌ی '+fa(k+2)+' باز شد</b><div class="num">'+fa(nx.n)+' سؤال'+(nx.c?' · '+fa(nx.c)+' تا از قبل درست':'')+' · '+fa(nx.thr)+' درست لازم است</div></div></div>';
-      h+='<button class="btn primary wide big twol" data-act="learn-next" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>شروع مرحله‌ی '+fa(k+2)+'</b><small class="num">'+fa(nx.n-nx.c)+' سؤال'+(nx.c?' · '+fa(nx.c)+' از قبل درست':'')+'</small></button>';
+    /* مرحله‌ی بعد از روی tp.cur، نه k+1: اگر مرحله‌های بعدی از قبل تمام شده باشند (مثلاً بعد از جابه‌جایی موضوع در به‌روزرسانی)، از رویشان رد می‌شویم */
+    var fin=tp.done, nt=fin?nextTopic(cat,t):null, nk=tp.cur, sk=[];
+    for(var j=k+1;j<(fin?tp.M:nk);j++) sk.push(j);
+    h+='<div class="shero c">'+ring+starsHtml(tp.sp[k],true)+'<h2>'+(fin?(tname?esc(tname)+' تمام شد':'همه‌ی مرحله‌ها تمام شد'):'مرحله‌ی '+fa(nk+1)+' باز شد')+'</h2><p class="num">'+(tname?esc(tname)+' · ':'')+'مرحله‌ی '+fa(k+1)+' از '+fa(tp.M)+' تمام شد'+(wrong?' · '+fa(wrong)+' غلط بعداً برمی‌گردد':'')+'</p></div>';
+    if(sk.length) h+='<div class="card infoc num">'+(sk.length===1?'مرحله‌ی '+fa(sk[0]+1)+' هم':'مرحله‌های '+fa(sk[0]+1)+' تا '+fa(sk[sk.length-1]+1)+' هم')+' با جواب‌های قبلی شما تمام شد.</div>';
+    if(!fin){
+      var nx=stageStat(tp.stages[nk]), nre=nx.u===0 && nx.w>0, nlast=nk>=tp.M-1;
+      h+='<div class="lvup"><span class="lk">'+LOCK_SVG+'</span><div><b>مرحله‌ی '+fa(nk+1)+' باز شد</b><div class="num">'+fa(nx.n)+' سؤال'+(nx.c?' · '+fa(nx.c)+' تا از قبل درست':'')+' · '+fa(nx.thr)+' درست لازم است</div></div></div>';
+      if(nre) h+='<button class="btn primary wide big twol" data-act="learn-next" data-cat="'+cat+'"><span class="pl">'+RETRY_SVG+'</span><b>تلاش دوباره‌ی مرحله‌ی '+fa(nk+1)+' · '+fa(nx.n-nx.c)+' سؤال</b><small class="num">'+fa(nx.thr-nx.c)+' درست تا '+(nlast?'پایان موضوع':'مرحله‌ی '+fa(nk+2))+'</small></button>';
+      else h+='<button class="btn primary wide big twol" data-act="learn-next" data-cat="'+cat+'"><span class="pl">'+PLAYC_SVG+'</span><b>شروع مرحله‌ی '+fa(nk+1)+'</b><small class="num">'+fa(nx.n-nx.c)+' سؤال'+(nx.c?' · '+fa(nx.c)+' از قبل درست':'')+'</small></button>';
     } else if(nt){
       var np=topicProg(cat,nt);
       h+='<div class="lvup"><span class="lk">'+TROPHY_SVG+'</span><div><b>'+esc(tname||SBY[cat].title)+' تمام شد</b><div class="num">'+fa(tp.stars)+' ستاره از '+fa(tp.max)+'</div></div></div>';
@@ -1637,7 +1700,7 @@ function groupPage(kind){
     h+='<div class="tgrp'+(open?' open':'')+(bad?' bad':'')+'"><div class="th"><button class="tt" data-act="og" data-t="'+esc(g.name)+'" aria-expanded="'+open+'"><span class="cnt num'+(bad?' bad':'')+'">'+fa(n)+'</span><span class="body"><b>'+esc(gs.length===1&&g.whole?SBY[cat].title:g.name)+'</b><small class="num">'+sub+'</small></span></button>'+
        '<button class="btn small" data-act="set-topic" data-k="'+kind+'" data-cat="'+cat+'" data-t="'+esc(g.whole?'':g.name)+'">'+(bad?(open?'مرور این موضوع':'مرور'):(open?'تمرین این موضوع':'تمرین'))+'</button></div>';
     if(open){
-      h+='<div class="tq">'+g.qs.slice(0,3).map(function(q){ return '<button class="tql" data-act="try-q" data-id="'+q.id+'"><i class="'+(bad?'b':'s')+'"></i><span>'+esc(q.q)+'</span>'+(S.star[q.id]&&bad?'<span class="bmk">'+BMF_SVG+'</span>':'')+(q.notation||q.image?'<span class="ntag">نت</span>':'')+'</button>'; }).join('')+'</div>';
+      h+='<div class="tq">'+g.qs.slice(0,3).map(function(q){ return '<button class="tql" data-act="try-q" data-id="'+q.id+'"><i class="'+(bad?'b':'s')+'"></i><span>'+esc(q.q)+'</span>'+edChip(q)+(S.star[q.id]&&bad?'<span class="bmk">'+BMF_SVG+'</span>':'')+(q.notation||q.image?'<span class="ntag">نت</span>':'')+'</button>'; }).join('')+'</div>';
       if(n>3 || true) h+='<button class="lnk tmore num" data-act="g-all" data-k="'+kind+'" data-t="'+esc(g.whole?'':g.name)+'">همه‌ی '+fa(n)+' سؤال'+CHEV+'</button>';
     }
     h+='</div>';
@@ -1937,13 +2000,14 @@ function optsHtml(q, pick, reveal, ord, lab){
 }
 function practiceView(){
   var q=QBY[P.ids[P.i]], pick=P.done[P.i], done=pick!=null, last=P.i===P.ids.length-1;
-  var h='<div class="qcard"><div class="qmeta num"><span>'+(P.stage?'مرحله‌ی '+fa(P.stage)+' از '+fa(P.stages)+' · ':'')+'سوال '+fa(P.i+1)+' از '+fa(P.ids.length)+'</span>'+(q.topic?'<span class="chip">'+esc(q.topic)+'</span>':'')+'<span class="sp"></span>'+starBtn(q.id)+'</div>';
+  var h='<div class="qcard"><div class="qmeta num"><span>'+(P.stage?'مرحله‌ی '+fa(P.stage)+' از '+fa(P.stages)+' · ':'')+'سوال '+fa(P.i+1)+' از '+fa(P.ids.length)+'</span>'+(q.topic?'<span class="chip">'+esc(q.topic)+'</span>':'')+edChip(q)+'<span class="sp"></span>'+starBtn(q.id)+'</div>';
   if(q.audio) h+=playBtn(q.id);
   P.ord=P.ord||{}; if(!P.ord[P.i]) P.ord[P.i]=optOrder(q);
   h+=qBody(q)+optsHtml(q, done?pick:null, done, P.ord[P.i]);
   if(done){
     var ok=pick===q.answer;
     h+='<div class="explain"><b class="'+(ok?'ok':'no')+'">'+(ok?'درست.':'نادرست.')+'</b> '+(ok?'':'جواب درست: '+optText(q,q.answer)+'. ')+esc(q.explain||'')+(ok?'':' <span class="note">این سوال به «مرور غلط‌ها» رفت.</span>')+'</div>';
+    if(P.mode==='one'){ var qs0=qStage(q); if(qs0 && !qs0.done && !stOk(q)) h+='<p class="note">این جواب در آمار بخش ثبت شد، ولی برای مرحله‌ها حساب نمی‌شود. وقتی به مرحله‌ی این سؤال برسید، دوباره پرسیده می‌شود.</p>'; }
   }
   if(done || P.i>0){
     h+='<div class="btns">'+(P.i>0?'<button class="btn" data-act="pprev">سوال قبل</button>':'')+
@@ -1975,7 +2039,7 @@ var MARK_ST={
   na:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 10h7"/></svg>'};
 function qDetail(q, label){
   var a=S.ans[q.id], st=!a?'na':a.c?'ok':'no';
-  return '<details class="rev"'+(V.open===q.id?' open':'')+'><summary><span class="m '+st+'" role="img" aria-label="'+(st==='ok'?'درست':st==='no'?'غلط':'بی‌جواب')+'">'+MARK_ST[st]+'</span><span class="num" style="flex:1">'+label+esc(q.q)+'</span>'+(S.star[q.id]?'<span class="bm on" style="width:22px;height:22px" role="img" aria-label="نشان‌شده">'+MARK_SVG+'</span>':'')+'</summary><div class="in">'+
+  return '<details class="rev"'+(V.open===q.id?' open':'')+'><summary><span class="m '+st+'" role="img" aria-label="'+(st==='ok'?'درست':st==='no'?'غلط':'بی‌جواب')+'">'+MARK_ST[st]+'</span><span class="num" style="flex:1">'+label+esc(q.q)+'</span>'+edChip(q)+(S.star[q.id]?'<span class="bm on" style="width:22px;height:22px" role="img" aria-label="نشان‌شده">'+MARK_SVG+'</span>':'')+'</summary><div class="in">'+
     (q.audio?playBtn(q.id):'')+
     qExtra(q,1)+
     (V.shown===q.id || (st==='ok' && !S.star[q.id])   /* بلدها چیزی برای لو رفتن ندارند؛ غلط‌ها و نشان‌شده‌ها تا درخواست کاربر پنهان می‌مانند */
@@ -2376,7 +2440,7 @@ document.addEventListener('click', function(ev){
       var i=+el.getAttribute('data-i');
       if(V.name==='practice'){
         if(P.done[P.i]!=null) break;
-        q=QBY[P.ids[P.i]]; P.done[P.i]=i; var right=i===q.answer; if(right) P.ok++; else P.missed.push(q.id); if(P.mode==='set' && right && P.wasW && P.wasW[q.id]) P.fixed++; record(q.id,right,i); save(); learnSave(); render();
+        q=QBY[P.ids[P.i]]; P.done[P.i]=i; var right=i===q.answer; if(right) P.ok++; else P.missed.push(q.id); if(P.mode==='learn' && !(P.rev && P.rev[q.id])) S.st[q.id]=i; if(P.mode==='set' && right && P.wasW && P.wasW[q.id]) P.fixed++; record(q.id,right,i); save(); learnSave(); render();
       } else if(V.name==='exam' && E){
         q=QBY[E.ids[E.i]]; if(E.pick[q.id]===i) delete E.pick[q.id]; else E.pick[q.id]=i; save(); rerenderExam();
       }
@@ -2395,7 +2459,7 @@ document.addEventListener('click', function(ev){
       var blank=E.ids.filter(function(id){return E.pick[id]==null;}).length;
       ask(blank? fa(blank)+' سوال بی‌جواب مانده است. آزمون تمام شود؟' : 'آزمون تمام شود و نمره حساب شود؟','پایان آزمون',function(){ finishExam(false); });
       break;
-    case 'reset': ask('همه‌ی جواب‌ها، درصدها و سابقه‌ی آزمون‌ها پاک می‌شود.','پاک کردن',function(){ S={ans:{},star:{},hist:[],neg:S.neg,exam:null,warned:S.warned,iosHint:S.iosHint,andHint:S.andHint}; save(); closeDlg(); go('home'); }); break;
+    case 'reset': ask('همه‌ی جواب‌ها، درصدها و سابقه‌ی آزمون‌ها پاک می‌شود.','پاک کردن',function(){ S={ans:{},star:{},hist:[],neg:S.neg,exam:null,warned:S.warned,iosHint:S.iosHint,andHint:S.andHint,rnd:{},rc:{},due:{},st:{},stg:{},stv:13}; STGOK={}; BIGT={}; save(); closeDlg(); go('home'); }); break;
     case 'reload': location.reload(); break;
     case 'wipe': ask('همه‌چیز از این گوشی پاک می‌شود: پیشرفت، نشان‌ها، تنظیمات و نسخه‌ی آفلاین. اپ مثل بار اول باز می‌شود.','پاک کردن کامل',function(){ closeDlg(); mqWipe(); }); break;
     case 'skip-wait': if(window.MQ_skipWait) window.MQ_skipWait(); break;
@@ -2447,6 +2511,29 @@ document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && !$('d
 
 /* بار اول نسخه‌ی ۱۲: مرحله‌هایی که از جواب‌های قبلی تمام شده‌اند بی‌صدا حساب می‌شوند تا سابقه شلوغ نشود */
 if(!S.logInit){ window.MQ_SILENT=1; try{ SECS.forEach(function(x){ if(!x.audio) topicList(x.id).forEach(function(t){ topicProg(x.id,t.name); }); }); }catch(e){} window.MQ_SILENT=0; S.logInit=1; save(); }
+/* ── نسخه‌ی ۱۳: بعد از به‌روزرسانی بانک، اگر «جواب درست» سؤالی عوض شده باشد، جواب قبلی کاربر با کلید تازه دوباره تصحیح می‌شود.
+   اگر گزینه‌ها هم عوض شده باشند (یا گزینه‌ی انتخاب‌شده ذخیره نشده باشد)، جواب قبلی پاک می‌شود و سؤال «ندیده» حساب می‌شود.
+   ستاره‌ها و مرحله‌های تمام‌شده دست نمی‌خورند. سؤال تا جواب بعدی (حداکثر ۳۰ روز) برچسب «اصلاح‌شده» دارد.
+   امضای قبلی را newsAtStart بعد از نشان دادن خبرها ذخیره می‌کند؛ اگر اپ زودتر بسته شود، اجرای دوباره همان نتیجه را می‌دهد. */
+function regradeAtStart(){
+  var old=null; try{ old=JSON.parse(localStorage.getItem('music-quiz-sig-v1')||'null'); }catch(e){}
+  S.edit=S.edit||{}; var now=Date.now(), ch=false;
+  if(old) QS.forEach(function(q){
+    var o=old[q.id]; if(!o || o.length<4 || o[2]===q.answer) return;
+    var sg=qSig(q); if(S.edit[q.id] && S.edit[q.id].s===sg) return;
+    var same=o[3]===optSig(q), a=S.ans[q.id];
+    if(a){
+      if(same && a.p!=null){ var c=a.p===q.answer; if(c!==!!a.c){ a.c=c; if(!c){ S.due[q.id]=S.rc[q.cat]||0; if(S.fix) delete S.fix[q.id]; } else delete S.due[q.id]; } }
+      else { delete S.ans[q.id]; delete S.due[q.id]; if(S.fix) delete S.fix[q.id]; }
+    }
+    if(!same) delete S.st[q.id];
+    S.edit[q.id]={t:now, s:sg}; ch=true;
+  });
+  Object.keys(S.edit).forEach(function(id){ if(!QBY[id] || now-S.edit[id].t>30*24*3600*1000){ delete S.edit[id]; ch=true; } });
+  if(ch) save();
+}
+try{ regradeAtStart(); }catch(e){}
+try{ seedLedger(); }catch(e){}
 render();
 
 /* ── صفحه‌ی ورود ──
@@ -2565,15 +2652,19 @@ if(window.MQ_SW && MQ_SW.update) window.MQ_onUpdate();
 var SIG_KEY='music-quiz-sig-v1', NOTES=BANK.updates||[];
 function hstr(t){ var h=5381; for(var i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return (h>>>0).toString(36); }
 function qSig(q){ return hstr(JSON.stringify([q.q,q.options,q.answer,q.notation||0,q.image||0,q.audio||0,q.explain||0])); }
-function bankMap(list){ var m={}; list.forEach(function(q){ m[q.id]=[q.cat,qSig(q)]; }); return m; }
+/* امضای هر سؤال: [بخش، خلاصه‌ی کل سؤال، شماره‌ی جواب درست، خلاصه‌ی گزینه‌ها]. دو مورد آخر از نسخه‌ی ۱۳ اضافه شد
+   تا اپ بفهمد «جواب درست» عوض شده یا نه (امضای قدیمی فقط دو مورد اول را دارد). */
+function optSig(q){ return hstr(JSON.stringify(q.options||[])); }
+function bankMap(list){ var m={}; list.forEach(function(q){ m[q.id]=[q.cat,qSig(q),q.answer,optSig(q)]; }); return m; }
 function bankDiff(oldM, list){
-  var by={}, any=false, gone=0, here={};
+  var by={}, any=false, gone=0, here={}, key=0;
   list.forEach(function(q){
     var o=oldM[q.id], k=!o?'add':(o[1]!==qSig(q)?'fix':null); here[q.id]=1;
+    if(o && o.length>=4 && o[2]!==q.answer) key++;
     if(k){ any=true; by[q.cat]=by[q.cat]||{add:0,fix:0}; by[q.cat][k]++; }
   });
   Object.keys(oldM).forEach(function(id){ if(!here[id]){ gone++; any=true; } });
-  return {by:by, gone:gone, any:any};
+  return {by:by, gone:gone, any:any, key:key};
 }
 function loadSig(){ try{ return JSON.parse(localStorage.getItem(SIG_KEY)||'null'); }catch(e){ return null; } }
 function saveSig(){ if(window.MQ_WIPING) return; try{ localStorage.setItem(SIG_KEY, JSON.stringify(bankMap(QS))); }catch(e){} }
@@ -2587,6 +2678,7 @@ function newsHTML(d, notes, secs){
       li.push('<li><b>'+esc(x.title)+'</b>: '+parts.join('، ')+'</li>'); });
     Object.keys(d.by).forEach(function(k){ if(titles[k]) return; var c=d.by[k]; li.push('<li><b>بخش تازه</b>: '+fa(c.add+c.fix)+' سوال</li>'); });
     if(d.gone) li.push('<li>'+fa(d.gone)+' سوال حذف شد.</li>');
+    if(d.key) li.push('<li>جواب درستِ '+fa(d.key)+' سوال اصلاح شد. جواب‌های قبلی شما به این سؤال‌ها دوباره تصحیح شد؛ اگر غلط شده باشند، در غلط‌ها می‌بینیدشان. این سؤال‌ها برچسب «اصلاح‌شده» دارند.</li>');
     h+='<p class="note">سوال‌ها:</p><ul>'+li.join('')+'</ul>';
   }
   (notes||[]).forEach(function(u){
